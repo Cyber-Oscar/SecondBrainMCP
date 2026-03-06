@@ -1,0 +1,1 @@
+Write-Host "Eseguo db-refresh.ps1 con parametri: $args"

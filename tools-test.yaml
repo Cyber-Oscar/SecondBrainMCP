@@ -1,0 +1,9 @@
+tools:
+  - name: db_delete
+    description: "Cancella un database SQLite."
+    executable:
+      command: "pwsh ./scripts/db-delete.ps1 {{.Args.dbname}}"
+    args:
+      - name: dbname
+        type: string
+        description: "Il nome del database da cancellare."
