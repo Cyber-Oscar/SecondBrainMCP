@@ -1,0 +1,34 @@
+# --- DB Management Prompts ---
+kind: prompts
+name: db_create
+description: "Instructions to create a new SQLite database file."
+messages:
+  - role: user
+    content: "Run this command to create the database file: pwsh scripts/db-create.ps1 -dbname '{{.Args.dbname}}'"
+arguments:
+  - name: dbname
+    description: "The name of the database to create."
+
+---
+kind: prompts
+name: db_delete
+description: "Instructions to delete an existing SQLite database file."
+messages:
+  - role: user
+    content: "Run this command to delete the database file: pwsh scripts/db-delete.ps1 -dbname '{{.Args.dbname}}'"
+arguments:
+  - name: dbname
+    description: "The name of the database to delete."
+
+---
+kind: prompts
+name: db_rename
+description: "Instructions to rename a SQLite database file."
+messages:
+  - role: user
+    content: "Run this command to rename the database file: pwsh scripts/db-rename.ps1 -old_name '{{.Args.old_name}}' -new_name '{{.Args.new_name}}'"
+arguments:
+  - name: old_name
+    description: "The current name of the database."
+  - name: new_name
+    description: "The new name for the database."

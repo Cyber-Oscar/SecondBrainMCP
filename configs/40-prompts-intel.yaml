@@ -1,0 +1,23 @@
+# --- Intelligence Prompts ---
+kind: prompts
+name: scan_context
+description: "Search across all databases to find the best tables for a given context."
+messages:
+  - role: user
+    content: "Search for tables related to '{{.Args.query}}' across all available databases using the scan script."
+arguments:
+  - name: query
+    description: "The natural language query to find context for."
+
+---
+kind: prompts
+name: ask_natural_language
+description: "Query the databases using natural language."
+messages:
+  - role: user
+    content: "Ask the 'brain' about '{{.Args.query}}' using these tables: {{.Args.tables}}."
+arguments:
+  - name: query
+    description: "The question to ask the brain."
+  - name: tables
+    description: "Comma-separated list of tables to involve (e.g., 'users,orders')."
