@@ -11,7 +11,9 @@ if ($dbname.Contains("..") -or $dbname.Contains("/") -or $dbname.Contains("\")) 
     exit 1
 }
 
-$db_path = Join-Path (Get-Item -Path ".").FullName "dbs" "$dbname.db"
+$root_path = (Get-Item -Path ".").FullName
+$db_path = Join-Path $root_path "dbs" "$dbname.db"
+$config_path = Join-Path $root_path "configs\auto-generated" "db-$dbname.yaml"
 
 Write-Host "Creazione del database SQLite: $db_path"
 
@@ -25,7 +27,20 @@ try {
     # Create the database and an initial metadata table to force file creation
     & sqlite3 $db_path "CREATE TABLE IF NOT EXISTS _metadata (key TEXT PRIMARY KEY, value TEXT); INSERT INTO _metadata (key, value) VALUES ('created_at', datetime('now'));"
     Write-Host "Database '$dbname' creato con successo in '$db_path'."
+
+    # Generazione automatica della configurazione YAML per MCP Toolbox
+    $yaml_content = @"
+# --- Source Autogenerata per $dbname ---
+kind: sources
+name: $dbname
+type: sqlite
+database: "dbs/$dbname.db"
+"@
+
+    $yaml_content | Out-File -FilePath $config_path -Encoding utf8
+    Write-Host "Configurazione YAML creata in '$config_path'. Il database '$dbname' è ora pronto per il caricamento dinamico."
+
 } catch {
-    Write-Error "Errore durante la creazione del database '$dbname': $($_.Exception.Message)"
+    Write-Error "Errore durante la creazione o registrazione del database '$dbname': $($_.Exception.Message)"
     exit 1
 }

@@ -11,19 +11,30 @@ if ($dbname.Contains("..") -or $dbname.Contains("/") -or $dbname.Contains("\")) 
     exit 1
 }
 
-$db_path = Join-Path (Get-Item -Path ".").FullName "dbs" "$dbname.db"
+$root_path = (Get-Item -Path ".").FullName
+$db_path = Join-Path $root_path "dbs" "$dbname.db"
+$config_path = Join-Path $root_path "configs\auto-generated" "db-$dbname.yaml"
 
 if (-not (Test-Path $db_path)) {
     Write-Error "Errore: Il database '$dbname' non esiste in '$db_path'."
     exit 1
 }
 
-Write-Host "Cancellazione del database SQLite: $db_path"
+Write-Host "Cancellazione del database SQLite e della sua configurazione..."
 
 try {
+    # Rimozione del file database
     Remove-Item $db_path -Force
-    Write-Host "Database '$dbname' cancellato con successo."
+    Write-Host "File database '$db_path' cancellato."
+
+    # Rimozione della configurazione YAML se esiste
+    if (Test-Path $config_path) {
+        Remove-Item $config_path -Force
+        Write-Host "Configurazione YAML '$config_path' rimossa."
+    }
+
+    Write-Host "Database '$dbname' rimosso completamente."
 } catch {
-    Write-Error "Errore durante la cancellazione del database '$dbname': $($_.Exception.Message)"
+    Write-Error "Errore durante la rimozione del database '$dbname': $($_.Exception.Message)"
     exit 1
 }
