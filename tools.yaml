@@ -1,28 +1,35 @@
-sources:
-  - name: my-sqlite-db
-    type: sqlite
-    path: "dbs/testdb.db"
-  - name: local-shell
-    type: shell
+kind: sources
+name: my-sqlite-db
+type: sqlite
+database: "dbs/testdb.db"
 
+---
+kind: tools
+name: list_table
+type: sqlite-sql
+source: my-sqlite-db
+description: "Lists all content from a specific table."
+statement: "SELECT * FROM {{.tableName}};"
+templateParameters:
+  - name: tableName
+    type: string
+    description: "The name of the table to inspect."
+
+---
+kind: tools
+name: search_users
+type: sqlite-sql
+source: my-sqlite-db
+description: "Search users by name in the database."
+statement: "SELECT * FROM users WHERE name LIKE ?;"
+parameters:
+  - name: name
+    type: string
+    description: "The user name (supports % for partial matches)."
+
+---
+kind: toolsets
+name: default
 tools:
-  list_table:
-    type: sqlite-sql
-    source: my-sqlite-db
-    description: "List all information from a specific table."
-    statement: "SELECT * FROM {{.tableName}};"
-    templateParameters:
-      - name: tableName
-        type: string
-        description: "Table to select from"
-
-  db_create:
-    type: shell
-    source: local-shell
-    description: "Crea un nuovo database SQLite."
-    Executable:
-      command: "pwsh ./scripts/db-create.ps1 {{.Args.dbname}}"
-    args:
-      - name: dbname
-        type: string
-        description: "Il nome del database da creare."
+  - list_table
+  - search_users
