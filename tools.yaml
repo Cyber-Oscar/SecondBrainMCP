@@ -5,7 +5,7 @@ type: sqlite
 database: "dbs/testdb.db"
 
 ---
-# --- Native SQL Tools ---
+# --- Native SQL Tools (Inside Database) ---
 kind: tools
 name: list_table
 type: sqlite-sql
@@ -19,24 +19,81 @@ templateParameters:
 
 ---
 kind: tools
-name: search_users
+name: table_create
 type: sqlite-sql
 source: my-sqlite-db
-description: "Search users by name in the database."
-statement: "SELECT * FROM users WHERE name LIKE ?;"
-parameters:
-  - name: name
+description: "Create a new table in the database using SQL."
+statement: "CREATE TABLE {{.tablename}} ({{.columns}});"
+templateParameters:
+  - name: tablename
     type: string
-    description: "The user name (supports % for partial matches)."
+    description: "Name of the table to create."
+  - name: columns
+    type: string
+    description: "Column definitions (e.g., 'id INTEGER PRIMARY KEY, name TEXT')."
 
 ---
-# --- DB Management (Prompts for PowerShell scripts) ---
+kind: tools
+name: table_update
+type: sqlite-sql
+source: my-sqlite-db
+description: "Update or insert data into a table."
+statement: "{{.sql_statement}}"
+templateParameters:
+  - name: sql_statement
+    type: string
+    description: "The full SQL statement (INSERT or UPDATE) to execute."
+
+---
+kind: tools
+name: table_delete
+type: sqlite-sql
+source: my-sqlite-db
+description: "Delete rows from a table based on a condition."
+statement: "DELETE FROM {{.tablename}} WHERE {{.condition}};"
+templateParameters:
+  - name: tablename
+    type: string
+    description: "Name of the table."
+  - name: condition
+    type: string
+    description: "The SQL WHERE condition (e.g., 'id = 5')."
+
+---
+kind: tools
+name: table_remove
+type: sqlite-sql
+source: my-sqlite-db
+description: "Drop (remove) a table from the database."
+statement: "DROP TABLE {{.tablename}};"
+templateParameters:
+  - name: tablename
+    type: string
+    description: "Name of the table to remove."
+
+---
+kind: tools
+name: table_rename
+type: sqlite-sql
+source: my-sqlite-db
+description: "Rename a table within the database."
+statement: "ALTER TABLE {{.old_name}} RENAME TO {{.new_name}};"
+templateParameters:
+  - name: old_name
+    type: string
+    description: "The current table name."
+  - name: new_name
+    type: string
+    description: "The new table name."
+
+---
+# --- DB Management (Prompts for Shell/Filesystem) ---
 kind: prompts
 name: db_create
-description: "Create a new SQLite database."
+description: "Instructions to create a new SQLite database file."
 messages:
   - role: user
-    content: "Run this command to create the database: pwsh scripts/db-create.ps1 -dbname '{{.Args.dbname}}'"
+    content: "Run this command to create the database file: pwsh scripts/db-create.ps1 -dbname '{{.Args.dbname}}'"
 arguments:
   - name: dbname
     description: "The name of the database to create."
@@ -44,10 +101,10 @@ arguments:
 ---
 kind: prompts
 name: db_delete
-description: "Delete an existing SQLite database."
+description: "Instructions to delete an existing SQLite database file."
 messages:
   - role: user
-    content: "Run this command to delete the database: pwsh scripts/db-delete.ps1 -dbname '{{.Args.dbname}}'"
+    content: "Run this command to delete the database file: pwsh scripts/db-delete.ps1 -dbname '{{.Args.dbname}}'"
 arguments:
   - name: dbname
     description: "The name of the database to delete."
@@ -55,118 +112,15 @@ arguments:
 ---
 kind: prompts
 name: db_rename
-description: "Rename an existing SQLite database."
+description: "Instructions to rename a SQLite database file."
 messages:
   - role: user
-    content: "Run this command to rename the database: pwsh scripts/db-rename.ps1 -old_name '{{.Args.old_name}}' -new_name '{{.Args.new_name}}'"
+    content: "Run this command to rename the database file: pwsh scripts/db-rename.ps1 -old_name '{{.Args.old_name}}' -new_name '{{.Args.new_name}}'"
 arguments:
   - name: old_name
     description: "The current name of the database."
   - name: new_name
     description: "The new name for the database."
-
----
-kind: prompts
-name: db_refresh
-description: "Refresh or re-initialize the databases."
-messages:
-  - role: user
-    content: "Run this command: pwsh scripts/db-refresh.ps1"
-
----
-kind: prompts
-name: db_update
-description: "Apply updates or migrations to the SQLite databases."
-messages:
-  - role: user
-    content: "Run this command: pwsh scripts/db-update.ps1"
-
----
-# --- Table Management (Prompts for PowerShell scripts) ---
-kind: prompts
-name: table_create
-description: "Create a new table in a specific database."
-messages:
-  - role: user
-    content: "Run this command: pwsh scripts/table-create.ps1 -db_path '{{.Args.db_path}}' -tablename '{{.Args.tablename}}' -columns '{{.Args.columns}}'"
-arguments:
-  - name: db_path
-    description: "Path to the .db file."
-  - name: tablename
-    description: "Name of the table to create."
-  - name: columns
-    description: "Column definitions (e.g., 'id INTEGER PRIMARY KEY, name TEXT')."
-
----
-kind: prompts
-name: table_update
-description: "Update or insert data into a table."
-messages:
-  - role: user
-    content: "Run this command: pwsh scripts/table-update.ps1 -db_path '{{.Args.db_path}}' -tablename '{{.Args.tablename}}' -data '{{.Args.data}}'"
-arguments:
-  - name: db_path
-    description: "Path to the .db file."
-  - name: tablename
-    description: "Name of the table."
-  - name: data
-    description: "Data to update or insert (formatted string)."
-
----
-kind: prompts
-name: table_delete
-description: "Delete rows from a table based on a condition."
-messages:
-  - role: user
-    content: "Run this command: pwsh scripts/table-delete.ps1 -db_path '{{.Args.db_path}}' -tablename '{{.Args.tablename}}' -condition '{{.Args.condition}}'"
-arguments:
-  - name: db_path
-    description: "Path to the .db file."
-  - name: tablename
-    description: "Name of the table."
-  - name: condition
-    description: "SQL WHERE condition (e.g., 'id=1')."
-
----
-kind: prompts
-name: table_remove
-description: "Drop (remove) a table from the database."
-messages:
-  - role: user
-    content: "Run this command: pwsh scripts/table-remove.ps1 -db_path '{{.Args.db_path}}' -tablename '{{.Args.tablename}}'"
-arguments:
-  - name: db_path
-    description: "Path to the .db file."
-  - name: tablename
-    description: "Name of the table to remove."
-
----
-kind: prompts
-name: table_rename
-description: "Rename a table within a database."
-messages:
-  - role: user
-    content: "Run this command: pwsh scripts/table-rename.ps1 -db_path '{{.Args.db_path}}' -old_name '{{.Args.old_name}}' -new_name '{{.Args.new_name}}'"
-arguments:
-  - name: db_path
-    description: "Path to the .db file."
-  - name: old_name
-    description: "The current table name."
-  - name: new_name
-    description: "The new table name."
-
----
-kind: prompts
-name: table_show
-description: "Show table structure (describe) and schema."
-messages:
-  - role: user
-    content: "Run this command: pwsh scripts/db-show.ps1 -db_path '{{.Args.db_path}}' -tablename '{{.Args.tablename}}'"
-arguments:
-  - name: db_path
-    description: "Path to the .db file."
-  - name: tablename
-    description: "Name of the table to inspect."
 
 ---
 # --- Intelligence (Prompts for Python scripts) ---
