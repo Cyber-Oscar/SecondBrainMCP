@@ -1,25 +1,44 @@
-# GenAI Toolbox Configuration Reference
+# GenAI Toolbox Configuration Reference (Updated March 2026)
 
-Summary of configuration options for `tools.yaml` based on official documentation.
+Summary of configuration options for `tools.yaml` based on official documentation from **MCP Toolbox for Databases** (formerly GenAI Toolbox).
 
-## Multi-document Structure
-The `tools.yaml` file can contain multiple sections separated by `---`. Each section is identified by a `kind` field.
+## Project Overview & Naming
+The project has been renamed from **Gen AI Toolbox for Databases** to **MCP Toolbox for Databases** to better align with the Model Context Protocol (MCP). It supports the **Configuration File v2** format.
 
-Supported `kind` values:
-- `sources`: Defines data sources.
-- `tools`: Defines individual tools.
-- `toolsets`: Groups tools together.
-- `prompts`: Defines reusable prompt templates.
-- `embeddingModels`: Defines text embedding configurations.
+---
+
+## CLI Usage & Flags
+The server can be started using `npx @toolbox-sdk/server` or by running the `toolbox.exe` binary.
+
+- **`--tools-file <path>`**: (Default: `tools.yaml`) Path to the configuration file.
+- **`--ui`**: Starts the server with a built-in UI for testing and debugging.
+- **`--disable-reload`**: Disables the automatic reloading of the configuration file when changes are detected.
+- **`--port <number>`**: (Default: `5000`) Port for the UI/API.
+- **`--address <ip>`**: (Default: `127.0.0.1`) Address to bind the server to.
+
+---
+
+## Configuration Structure (`tools.yaml`)
+The file uses a multi-document structure separated by `---`.
+
+### Common Properties
+- **`kind`**: Section type (`sources`, `tools`, `toolsets`, `prompts`, `embeddingModels`).
+- **`name`**: Unique identifier for the section.
+- **`description`**: Semantic description for the LLM to understand the purpose of the tool/prompt.
+
+### Environment Variables
+Variables can be injected using the syntax:
+- `${VAR_NAME}`: Required variable.
+- `${VAR_NAME:default_value}`: Variable with a fallback.
 
 ---
 
 ## Sources (`kind: sources`)
-Defines the connection parameters for databases.
+Defines the connection parameters for various database engines.
 
 ### SQLite Source
 - **type**: `sqlite`
-- **database**: Path to the `.db` file (e.g., `"dbs/testdb.db"`) or `":memory:"` for an in-memory database.
+- **database**: Path to the `.db` file or `":memory:"`.
 - **Example**:
 ```yaml
 kind: sources
@@ -28,99 +47,73 @@ type: sqlite
 database: "dbs/testdb.db"
 ```
 
-### PostgreSQL / AlloyDB Source
-- **type**: `postgres` (or `alloydb`)
-- **host**: Database host.
-- **port**: Database port.
-- **database**: Database name.
-- **user**: Username.
-- **password**: Password.
+### Other Supported Sources
+- **PostgreSQL / AlloyDB**: `type: postgres` | `alloydb`
+- **MySQL / MariaDB**: `type: mysql` | `mariadb`
+- **BigQuery**: `type: bigquery`
+- **Spanner**: `type: spanner`
+- **Firestore**: `type: firestore`
+- **MongoDB**: `type: mongodb`
+- **Redis / Valkey**: `type: redis` | `valkey`
+- **Cassandra**: `type: cassandra`
+- **ClickHouse**: `type: clickhouse`
+- **Oracle / SQL Server**: `type: oracle` | `mssql`
 
 ---
 
 ## Tools (`kind: tools`)
-Defines actions the agent can take.
+Defines the actions an agent can perform.
 
-### SQLite Execute SQL
-- **type**: `sqlite-execute-sql`
-- **source**: Name of a defined SQLite source.
-- **description**: Tool description for the LLM.
-- **Example**:
+### Tool Types
+- **`*-execute-sql`**: Prebuilt tools for prototyping (e.g., `sqlite-execute-sql`). Executes a single SQL statement.
+- **`*-sql`**: Custom SQL tools for production (e.g., `sqlite-sql`). Uses `statement` for the query.
+- **`http`**: Executes an HTTP request to an external API.
+
+### Tool Security & Parameters
+- **`parameters`**: List of inputs (`name`, `type`, `description`).
+- **`validation`**: Constraints for parameters.
+    - `allowedValues` / `excludedValues`: List of values.
+    - `minValue` / `maxValue`: For numeric types.
+- **`escape`**: Defines how to escape `{{.variable}}` placeholders in the `statement`.
+    - Options: `single-quotes`, `double-quotes`, `backticks`, `square-brackets`.
+
+### SQLite Tools Example
 ```yaml
 kind: tools
-name: execute_sql_tool
-type: sqlite-execute-sql
-source: my-sqlite-db
-description: "Use this tool to execute a SQL statement."
-```
-
-### SQLite Query (`sqlite-sql`)
-- **type**: `sqlite-sql`
-- **source**: Name of a defined SQLite source.
-- **statement**: SQL statement with `?` for positional parameters or `{{.var}}` for template parameters.
-- **parameters**: List of input parameters.
-- **templateParameters**: List of parameters for structural changes (e.g., table names).
-- **Example**:
-```yaml
-kind: tools
-name: search-users
+name: update-user-email
 type: sqlite-sql
 source: my-sqlite-db
-description: "Search users by name"
-statement: "SELECT * FROM users WHERE name LIKE ?"
+description: "Update a user's email by ID."
+statement: "UPDATE users SET email = ? WHERE id = ?"
 parameters:
-  - name: name
+  - name: email
     type: string
-    description: "The name to search for"
+    description: "New email address."
+  - name: id
+    type: integer
+    description: "User unique ID."
 ```
 
 ---
 
 ## Prompts (`kind: prompts`)
-Templates for reusable interactions.
+Defines reusable interaction templates. In **SecondBrain**, these are often used as wrappers for external PowerShell or Python scripts.
 
-- **messages**: List of message objects (`role`, `content`).
-- **arguments**: List of parameters to interpolate into `{{.arg_name}}`.
-- **Example**:
-```yaml
-kind: prompts
-name: code_review
-messages:
-  - content: "Review this: {{.code}}"
-arguments:
-  - name: code
-    description: "The code to review"
-```
-
----
-
-## Embedding Models (`kind: embeddingModels`)
-Configuration for vector search.
-
-- **type**: `gemini`
-- **model**: Gemini model ID (e.g., `gemini-embedding-001`).
-- **apiKey**: Optional API key (prefers ADC).
-- **dimension**: Number of output dimensions.
-- **Example**:
-```yaml
-kind: embeddingModels
-name: gemini-model
-type: gemini
-model: gemini-embedding-001
-dimension: 768
-```
+- **`messages`**: List of message roles (`user`, `assistant`) and content.
+- **`arguments`**: Parameters interpolated via `{{.arg_name}}`.
 
 ---
 
 ## Toolsets (`kind: toolsets`)
-Groups tools into logical sets.
+Groups tools into logical collections.
 
-- **tools**: List of tool names.
-- **Example**:
-```yaml
-kind: toolsets
-name: my_set
-tools:
-  - search-users
-  - execute_sql_tool
-```
+- **`tools`**: List of tool names to include in the set.
+
+---
+
+## Embedding Models (`kind: embeddingModels`)
+Configuration for text-to-vector transformation, primarily for vector search capabilities (supported by AlloyDB, BigQuery, etc.).
+
+- **`type`**: Model provider (e.g., `gemini`).
+- **`model`**: Model ID (e.g., `gemini-embedding-001`).
+- **`dimension`**: Output vector size.

@@ -1,0 +1,19 @@
+SecondBrain
+- db
+	rename name
+	create name
+	delete name
+	refresh
+	update in caso di aggiornamenti sqlite
+- table
+	- create crea tabella da argomento
+	- update per i dati
+	- delete per i dati
+	- remove per la tabella
+	- rename tabella
+	- show table che è come describe
+	- consigli su come gestire le informazioni tramite prompt? da discuterne
+- /scan prompt ricerca tra i db le tabelle migliori da usare per definire un contesto 
+- /ask per chiedere ai database
+	/ask dbs.tables indico le tabelle coinvolte
+- 
