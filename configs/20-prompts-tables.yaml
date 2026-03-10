@@ -36,26 +36,30 @@ arguments:
 ---
 kind: prompts
 name: table_delete
-description: "Instructions to delete rows from a table using execute_sql."
+description: "Eliminazione sicura di righe da una tabella (con fase di preview)."
 messages:
   - role: user
-    content: "Please use the 'execute_sql' tool to execute this command: DELETE FROM {{.tablename}} WHERE {{.condition}};"
+    content: "1. Mostra le righe che corrispondono al filtro: pwsh scripts/table-delete.ps1 -db_path '{{.db_path}}' -tablename '{{.tablename}}' -condition '{{.condition}}' -preview\n2. Chiedi conferma all'utente.\n3. Solo dopo la conferma, esegui l'eliminazione effettiva."
 arguments:
+  - name: db_path
+    description: "Percorso del database (es. 'dbs/testdb.db')."
   - name: tablename
-    description: "Name of the table."
+    description: "Nome della tabella."
   - name: condition
-    description: "The SQL WHERE condition (e.g., 'id = 5')."
+    description: "La condizione SQL WHERE (es. 'id = 5')."
 
 ---
 kind: prompts
 name: table_remove
-description: "Instructions to drop (remove) a table using execute_sql."
+description: "Rimozione sicura di una tabella (con anteprima dei dati)."
 messages:
   - role: user
-    content: "Please use the 'execute_sql' tool to execute this command: DROP TABLE {{.tablename}};"
+    content: "1. Mostra un'anteprima del contenuto della tabella: pwsh scripts/table-remove.ps1 -db_path '{{.db_path}}' -tablename '{{.tablename}}' -preview\n2. Chiedi conferma esplicita all'utente.\n3. Solo dopo conferma, procedi con la rimozione definitiva."
 arguments:
+  - name: db_path
+    description: "Percorso del database (es. 'dbs/testdb.db')."
   - name: tablename
-    description: "Name of the table to remove."
+    description: "Nome della tabella da rimuovere."
 
 ---
 kind: prompts

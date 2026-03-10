@@ -1,4 +1,8 @@
-param([string]$db_path, [string]$tablename)
+param(
+    [string]$db_path,
+    [string]$tablename,
+    [switch]$preview
+)
 
 if ([string]::IsNullOrWhiteSpace($db_path) -or [string]::IsNullOrWhiteSpace($tablename)) {
     Write-Error "Errore: Percorso database e nome tabella non possono essere vuoti."
@@ -10,9 +14,19 @@ if (-not (Test-Path $db_path)) {
     exit 1
 }
 
+if ($preview) {
+    Write-Host "--- ATTENZIONE: RIMOZIONE TABELLA ($tablename) ---"
+    Write-Host "Ecco un'anteprima dei dati contenuti nella tabella che stai per ELIMINARE DEFINITIVAMENTE:"
+    & sqlite3 $db_path "SELECT * FROM $tablename LIMIT 10;"
+    $count = & sqlite3 $db_path "SELECT COUNT(*) FROM $tablename;"
+    Write-Host "`nTotale righe nella tabella: $count"
+    Write-Host "Sei sicuro di voler procedere con DROP TABLE $tablename?"
+    return
+}
+
 try {
     & sqlite3 $db_path "DROP TABLE IF EXISTS $tablename;"
-    Write-Host "Tabella '$tablename' rimossa con successo in '$db_path'."
+    Write-Host "[SUCCESS] Tabella '$tablename' rimossa con successo."
 } catch {
     Write-Error "Errore durante la rimozione della tabella '$tablename': $($_.Exception.Message)"
     exit 1
