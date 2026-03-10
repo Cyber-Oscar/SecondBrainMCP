@@ -17,6 +17,13 @@ if (-not (Test-Path $db_path)) {
     exit 1
 }
 
+# --- CRITICAL LOCK CHECK ---
+$is_locked = & sqlite3 $db_path "SELECT value FROM _metadata WHERE key = 'lock:db';"
+if ($is_locked -eq "true") {
+    Write-Error "AZIONE NEGATA: Il database '$dbname' è PROTETTO (LOCKED). Rimuovi il blocco prima di procedere."
+    exit 1
+}
+
 if ($preview) {
     Write-Host "--- PREVIEW CANCELLAZIONE DATABASE: $dbname ---"
     Write-Host "File: $db_path"
