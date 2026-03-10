@@ -39,14 +39,6 @@ templateParameters:
 
 ---
 kind: tools
-name: list_all_users
-type: sqlite-sql
-source: my-sqlite-db
-description: "List all users from the users table (static query)."
-statement: "SELECT * FROM users;"
-
----
-kind: tools
 name: list_table
 type: sqlite-sql
 source: my-sqlite-db

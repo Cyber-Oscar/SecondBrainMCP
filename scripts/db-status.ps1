@@ -1,6 +1,7 @@
 param(
     [string]$dbname,
     [string]$status, # "enabled" or "disabled"
+    [string]$tags,   # Opzionale: tag da aggiungere (es. "work, personal")
     [switch]$list
 )
 
@@ -12,7 +13,13 @@ if ($list) {
     $files = Get-ChildItem -Path $config_dir -Filter "db-*.yaml"
     foreach ($f in $files) {
         $name = $f.BaseName.Replace("db-", "")
-        Write-Host " - $name (File: $($f.Name))"
+        # Legge i tag se presenti
+        $content = Get-Content $f.FullName -Raw
+        $tag_info = ""
+        if ($content -match "# Tags: (.*)") {
+            $tag_info = " [Tags: $($Matches[1])]"
+        }
+        Write-Host " - $name (File: $($f.Name))$tag_info"
     }
     return
 }
@@ -38,9 +45,14 @@ if ($status -eq "disabled") {
         exit 1
     }
     
+    $tag_line = ""
+    if (-not [string]::IsNullOrWhiteSpace($tags)) {
+        $tag_line = "# Tags: $tags`n"
+    }
+
     $yaml_content = @"
 # --- Source Autogenerata per $dbname ---
-kind: sources
+$tag_line`kind: sources
 name: $dbname
 type: sqlite
 database: "dbs/$dbname.db"

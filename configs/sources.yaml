@@ -2,5 +2,10 @@
 kind: sources
 name: my-sqlite-db
 type: sqlite
-
 database: "dbs/testdb.db"
+
+---
+kind: sources
+name: master-brain
+type: sqlite
+database: "dbs/master_brain.db"

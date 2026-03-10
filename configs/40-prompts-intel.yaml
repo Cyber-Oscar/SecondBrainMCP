@@ -4,7 +4,7 @@ name: scan_context
 description: "Search across all databases to find the best tables for a given context."
 messages:
   - role: user
-    content: "Search for tables related to '{{.Args.query}}' across all available databases using the scan script."
+    content: "Search for tables related to '{{.query}}' across all available databases using the scan script."
 arguments:
   - name: query
     description: "The natural language query to find context for."
@@ -15,9 +15,56 @@ name: ask_natural_language
 description: "Query the databases using natural language."
 messages:
   - role: user
-    content: "Ask the 'brain' about '{{.Args.query}}' using these tables: {{.Args.tables}}."
+    content: "Ask the 'brain' about '{{.query}}' using these tables: {{.tables}}."
 arguments:
   - name: query
     description: "The question to ask the brain."
   - name: tables
     description: "Comma-separated list of tables to involve (e.g., 'users,orders')."
+
+---
+kind: prompts
+name: bridge_discovery
+description: "Cerca potenziali connessioni, mostra i contenuti dei record e propone il link nel Master Brain."
+messages:
+  - role: user
+    content: "1. Usa 'scan_context' per trovare tabelle rilevanti per '{{.query}}'.\n2. Per ogni potenziale link trovato:\n   a. Mostra il contenuto del record sorgente e del record destinazione (usa 'list_table' o 'execute_sql').\n   b. Spiega perché sembrano correlati.\n3. Chiedi all'utente: 'Confermi il collegamento di questi elementi nel Master Brain?'"
+arguments:
+  - name: query
+    description: "L'argomento o il progetto per cui cercare connessioni."
+
+---
+kind: prompts
+name: bridge_commit
+description: "Salva definitivamente le relazioni confermate dall'utente nel Master Brain."
+messages:
+  - role: user
+    content: "Esegui il seguente comando PowerShell per salvare il link: pwsh scripts/bridge-commit.ps1 -source_db '{{.s_db}}' -source_table '{{.s_table}}' -source_id {{.s_id}} -target_db '{{.t_db}}' -target_table '{{.t_table}}' -target_id {{.t_id}} -label '{{.label}}'"
+arguments:
+  - name: s_db
+    description: "DB Sorgente."
+  - name: s_table
+    description: "Tabella Sorgente."
+  - name: s_id
+    description: "ID Sorgente."
+  - name: t_db
+    description: "DB Destinazione."
+  - name: t_table
+    description: "Tabella Destinazione."
+  - name: t_id
+    description: "ID Destinazione."
+  - name: label
+    description: "Descrizione del legame (es. 'correlato a progetto X')."
+
+---
+kind: prompts
+name: search_and_tag_items
+description: "Cerca elementi specifici e associa loro un tag."
+messages:
+  - role: user
+    content: "1. Cerca '{{.query}}' usando 'ask_natural_language'.\n2. Identifica gli ID delle righe rilevanti.\n3. Per ogni riga, esegui: pwsh scripts/item-tag-manager.ps1 -db_path <percorso_db> -tablename <tabella> -row_id <id> -action 'add' -tag '{{.tag}}'"
+arguments:
+  - name: query
+    description: "Cosa cercare (es: 'tutte le fatture di Marzo')."
+  - name: tag
+    description: "Il tag da applicare ai singoli elementi trovati (es: 'pagato')."

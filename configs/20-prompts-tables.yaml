@@ -4,7 +4,7 @@ name: table_advisor
 description: "Get advice on how to structure a table for specific data."
 messages:
   - role: user
-    content: "Acting as an expert database architect specializing in SQLite, help me design an efficient schema. I want to create a table for: {{.Args.description}}. What columns and data types (INTEGER, REAL, TEXT, BLOB) should I use?"
+    content: "Acting as an expert database architect specializing in SQLite, help me design an efficient schema. I want to create a table for: {{.description}}. What columns and data types (INTEGER, REAL, TEXT, BLOB) should I use?"
 arguments:
   - name: description
     description: "A description of the data you want to store (e.g., 'books and their authors')."
@@ -15,7 +15,7 @@ name: table_create
 description: "Instructions to create a new table using execute_sql."
 messages:
   - role: user
-    content: "Please use the 'execute_sql' tool to execute this command: CREATE TABLE {{.Args.tablename}} ({{.Args.tablecolumns}});"
+    content: "Please use the 'execute_sql' tool to execute this command: CREATE TABLE {{.tablename}} ({{.tablecolumns}});"
 arguments:
   - name: tablename
     description: "Name of the table to create."
@@ -28,7 +28,7 @@ name: table_update
 description: "Instructions to update or insert data into a table using execute_sql."
 messages:
   - role: user
-    content: "Please use the 'execute_sql' tool to execute this command: {{.Args.sql_statement}}"
+    content: "Please use the 'execute_sql' tool to execute this command: {{.sql_statement}}"
 arguments:
   - name: sql_statement
     description: "The full SQL statement (INSERT or UPDATE) to execute."
@@ -39,7 +39,7 @@ name: table_delete
 description: "Instructions to delete rows from a table using execute_sql."
 messages:
   - role: user
-    content: "Please use the 'execute_sql' tool to execute this command: DELETE FROM {{.Args.tablename}} WHERE {{.Args.condition}};"
+    content: "Please use the 'execute_sql' tool to execute this command: DELETE FROM {{.tablename}} WHERE {{.condition}};"
 arguments:
   - name: tablename
     description: "Name of the table."
@@ -52,7 +52,7 @@ name: table_remove
 description: "Instructions to drop (remove) a table using execute_sql."
 messages:
   - role: user
-    content: "Please use the 'execute_sql' tool to execute this command: DROP TABLE {{.Args.tablename}};"
+    content: "Please use the 'execute_sql' tool to execute this command: DROP TABLE {{.tablename}};"
 arguments:
   - name: tablename
     description: "Name of the table to remove."
@@ -63,7 +63,7 @@ name: table_rename
 description: "Instructions to rename a table using execute_sql."
 messages:
   - role: user
-    content: "Please use the 'execute_sql' tool to execute this command: ALTER TABLE {{.Args.old_name}} RENAME TO {{.Args.new_name}};"
+    content: "Please use the 'execute_sql' tool to execute this command: ALTER TABLE {{.old_name}} RENAME TO {{.new_name}};"
 arguments:
   - name: old_name
     description: "The current table name."
