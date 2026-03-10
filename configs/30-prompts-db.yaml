@@ -15,7 +15,7 @@ name: db_enable
 description: "Abilita un database esistente (crea il file YAML in configs/)."
 messages:
   - role: user
-    content: "Esegui il seguente comando PowerShell per abilitare il database: pwsh scripts/db-status.ps1 -dbname '{{.dbname}}' -status 'enabled'{{if .tags}} -tags '{{.tags}}'{{end}}"
+    content: "Esegui the seguente comando PowerShell per abilitare il database: pwsh scripts/db-status.ps1 -dbname '{{.dbname}}' -status 'enabled'{{if .tags}} -tags '{{.tags}}'{{end}}"
 arguments:
   - name: dbname
     description: "Il nome del database da abilitare."
@@ -32,6 +32,17 @@ messages:
 arguments:
   - name: dbname
     description: "Il nome del database da disabilitare."
+
+---
+kind: prompts
+name: db_delete
+description: "Eliminazione TOTALE di un database (con fase di preview)."
+messages:
+  - role: user
+    content: "1. Mostra i dettagli del database da eliminare: pwsh scripts/db-delete.ps1 -dbname '{{.dbname}}' -preview\n2. Chiedi conferma totale all'utente.\n3. Solo dopo conferma, procedi con l'eliminazione fisica."
+arguments:
+  - name: dbname
+    description: "Nome del database da eliminare fisicamente."
 
 ---
 kind: prompts
