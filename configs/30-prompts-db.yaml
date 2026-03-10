@@ -1,34 +1,40 @@
 # --- DB Management Prompts ---
 kind: prompts
 name: db_create
-description: "Instructions to create a new SQLite database file."
+description: "Crea un nuovo database SQLite, genera il file configs/db-<nomedb>.yaml e inserisce la dichiarazione di una nuova source di tipo sqlite."
 messages:
   - role: user
-    content: "Run this command to create the database file: pwsh scripts/db-create.ps1 -dbname '{{.Args.dbname}}'"
+    content: "Esegui il seguente comando PowerShell per creare il database: pwsh scripts/db-create.ps1 -dbname '{{.dbname}}'"
 arguments:
   - name: dbname
-    description: "The name of the database to create."
+    description: "Il nome del database da creare (es. 'pippo')."
 
 ---
 kind: prompts
-name: db_delete
-description: "Instructions to delete an existing SQLite database file."
+name: db_enable
+description: "Abilita un database esistente (crea il file YAML in configs/)."
 messages:
   - role: user
-    content: "Run this command to delete the database file: pwsh scripts/db-delete.ps1 -dbname '{{.Args.dbname}}'"
+    content: "Esegui il seguente comando PowerShell per abilitare il database: pwsh scripts/db-status.ps1 -dbname '{{.dbname}}' -status 'enabled'"
 arguments:
   - name: dbname
-    description: "The name of the database to delete."
+    description: "Il nome del database da abilitare."
 
 ---
 kind: prompts
-name: db_rename
-description: "Instructions to rename a SQLite database file."
+name: db_disable
+description: "Disabilita un database (rimuove il file YAML da configs/)."
 messages:
   - role: user
-    content: "Run this command to rename the database file: pwsh scripts/db-rename.ps1 -old_name '{{.Args.old_name}}' -new_name '{{.Args.new_name}}'"
+    content: "Esegui il seguente comando PowerShell per disabilitare il database: pwsh scripts/db-status.ps1 -dbname '{{.dbname}}' -status 'disabled'"
 arguments:
-  - name: old_name
-    description: "The current name of the database."
-  - name: new_name
-    description: "The new name for the database."
+  - name: dbname
+    description: "Il nome del database da disabilitare."
+
+---
+kind: prompts
+name: db_status_list
+description: "Elenca i database attualmente abilitati nel sistema."
+messages:
+  - role: user
+    content: "Esegui questo comando per vedere lo stato dei database: pwsh scripts/db-status.ps1 -list"

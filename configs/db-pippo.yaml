@@ -1,0 +1,5 @@
+# --- Source Autogenerata per pippo ---
+kind: sources
+name: pippo
+type: sqlite
+database: "dbs/pippo.db"

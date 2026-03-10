@@ -16,4 +16,8 @@ SecondBrain
 - /scan prompt ricerca tra i db le tabelle migliori da usare per definire un contesto 
 - /ask per chiedere ai database
 	/ask dbs.tables indico le tabelle coinvolte
-- 
+
+Definire sistema di creazione relazioni tra db
+Definire sistema di selezione dei contesti o db
+Definire sistema di cache delle operazioni per velocizzare
+Sistema Raggruppamento per tag
