@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "mcp_toolbox": {
+      "command": "",
+      "args": [
+        "C:\\Users\\oscar\\Documents\\MCPToolbox\\SecondBrain\\toolbox.exe",
+        "--stdio --tools-folder C:\\Users\\oscar\\Documents\\MCPToolbox\\SecondBrain\\configs",
+        "--cwd",
+        "C:\\Users\\oscar\\Documents\\MCPToolbox\\SecondBrain"
+      ]
+    }
+  }
+}
