@@ -1,0 +1,50 @@
+# --- Native SQL Tools (Inside Database) ---
+kind: tools
+name: db_tables
+type: sqlite-sql
+source: my-sqlite-db
+description: "List all tables in the database."
+statement: "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_metadata';"
+
+---
+kind: tools
+name: table_info
+type: sqlite-sql
+source: my-sqlite-db
+description: "Show the schema (CREATE statement) for a specific table."
+statement: "SELECT sql FROM sqlite_master WHERE type='table' AND name = ?;"
+parameters:
+  - name: tablename
+    type: string
+    description: "The name of the table to inspect."
+
+---
+kind: tools
+name: execute_sql
+type: sqlite-execute-sql
+source: my-sqlite-db
+description: "Execute a generic SQL statement against the database (SELECT, INSERT, UPDATE, etc.)."
+
+---
+kind: tools
+name: explain_sql
+type: sqlite-sql
+source: my-sqlite-db
+description: "Analyze a SQL query without executing it to see the execution plan and verify syntax."
+statement: "EXPLAIN QUERY PLAN {{.sql}};"
+templateParameters:
+  - name: sql
+    type: string
+    description: "The SQL query to analyze."
+
+---
+kind: tools
+name: list_table
+type: sqlite-sql
+source: my-sqlite-db
+description: "Lists all content from a specific table."
+statement: "SELECT * FROM {{.tablename}};"
+templateParameters:
+  - name: tablename
+    type: string
+    description: "The name of the table to inspect."

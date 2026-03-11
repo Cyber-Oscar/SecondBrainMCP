@@ -1,0 +1,128 @@
+# --- DB Management Prompts ---
+kind: prompts
+name: db_create
+description: "Crea un nuovo database SQLite, genera il file configs/db-<nomedb>.yaml e inserisce la dichiarazione di una nuova source di tipo sqlite."
+messages:
+  - role: user
+    content: "Esegui il seguente comando PowerShell per creare il database: pwsh scripts/db-create.ps1 -dbname '{{.dbname}}'"
+arguments:
+  - name: dbname
+    description: "Il nome del database da creare (es. 'pippo')."
+
+---
+kind: prompts
+name: db_enable
+description: "Abilita un database esistente (crea il file YAML in configs/)."
+messages:
+  - role: user
+    content: "Esegui the seguente comando PowerShell per abilitare il database: pwsh scripts/db-status.ps1 -dbname '{{.dbname}}' -status 'enabled'{{if .tags}} -tags '{{.tags}}'{{end}}"
+arguments:
+  - name: dbname
+    description: "Il nome del database da abilitare."
+  - name: tags
+    description: "Opzionale: Tag da assegnare al database (es. 'work, finance')."
+
+---
+kind: prompts
+name: db_disable
+description: "Disabilita un database (rimuove il file YAML da configs/)."
+messages:
+  - role: user
+    content: "Esegui il seguente comando PowerShell per disabilitare il database: pwsh scripts/db-status.ps1 -dbname '{{.dbname}}' -status 'disabled'"
+arguments:
+  - name: dbname
+    description: "Il nome del database da disabilitare."
+
+---
+kind: prompts
+name: db_delete
+description: "Eliminazione TOTALE di un database (con fase di preview)."
+messages:
+  - role: user
+    content: "1. Mostra i dettagli del database da eliminare: pwsh scripts/db-delete.ps1 -dbname '{{.dbname}}' -preview\n2. Chiedi conferma totale all'utente.\n3. Solo dopo conferma, procedi con l'eliminazione fisica."
+arguments:
+  - name: dbname
+    description: "Nome del database da eliminare fisicamente."
+
+---
+kind: prompts
+name: db_manage_lock
+description: "Gestisce il Critical Lock per proteggere database o tabelle contro l'eliminazione accidentale."
+messages:
+  - role: user
+    content: "Esegui il seguente comando PowerShell per gestire la protezione: pwsh scripts/db-lock-manager.ps1 -db_path '{{.db_path}}'{{if .tablename}} -tablename '{{.tablename}}'{{end}} -action '{{.action}}'"
+arguments:
+  - name: db_path
+    description: "Percorso del database (es. 'dbs/work.db')."
+  - name: action
+    description: "Azione da compiere: 'lock' (proteggi), 'unlock' (sblocca), 'status' (verifica)."
+  - name: tablename
+    description: "Opzionale: Nome della tabella specifica da proteggere. Se vuoto, agisce sull'intero database."
+
+---
+kind: prompts
+name: db_tag_by_search
+description: "Cerca informazioni nei database e associa un tag specifico a tutti i database che contengono risultati rilevanti."
+messages:
+  - role: user
+    content: "1. Usa 'scan_context' per cercare: '{{.query}}'\n2. Per ogni database identificato come rilevante, esegui: pwsh scripts/db-tag-manager.ps1 -dbname <nome_db> -action 'add' -tag '{{.tag}}'"
+arguments:
+  - name: query
+    description: "L'argomento o la parola chiave da cercare (es. 'ricevute mediche')."
+  - name: tag
+    description: "Il tag da associare ai database trovati (es. 'salute')."
+
+---
+kind: prompts
+name: db_remove_tag
+description: "Rimuove un singolo tag da un database."
+messages:
+  - role: user
+    content: "Esegui il seguente comando PowerShell per rimuovere il tag: pwsh scripts/db-tag-manager.ps1 -dbname '{{.dbname}}' -action 'remove' -tag '{{.tag}}'"
+arguments:
+  - name: dbname
+    description: "Nome del database."
+  - name: tag
+    description: "Il singolo tag da rimuovere."
+
+---
+kind: prompts
+name: db_list_by_tag
+description: "Elenca tutti i database che possiedono un determinato tag."
+messages:
+  - role: user
+    content: "Esegui il seguente comando PowerShell per cercare database per tag: pwsh scripts/db-tag-manager.ps1 -action 'list' -tag '{{.tag}}'"
+arguments:
+  - name: tag
+    description: "Il tag da cercare."
+
+---
+kind: prompts
+name: db_index
+description: "Ottimizza una tabella creando indici Full-Text Search (FTS5). Scegli le colonne testuali (es. titolo, note) dove cercherai informazioni. Evita l'ID."
+messages:
+  - role: user
+    content: "Esegui il seguente comando PowerShell per indicizzare la tabella: pwsh scripts/db-optimize.ps1 -db_path '{{.db_path}}' -tablename '{{.tablename}}' -text_columns '{{.columns}}'"
+arguments:
+  - name: db_path
+    description: "Percorso del file .db (es. 'dbs/work.db')."
+  - name: tablename
+    description: "Nome della tabella da ottimizzare."
+  - name: columns
+    description: "Lista di colonne TESTUALI separate da virgola. Esempi: 'contenuto' (se unico campo), 'titolo, biografia, note' (per ricerca profonda). NON inserire l'ID o colonne numeriche."
+
+---
+kind: prompts
+name: ext_update
+description: "Sincronizza i file YAML locali con la cartella dell'estensione globale mcp-toolbox per rendere effettive le modifiche."
+messages:
+  - role: user
+    content: "Esegui il seguente comando PowerShell per aggiornare l'estensione: pwsh scripts/sync-extension.ps1"
+
+---
+kind: prompts
+name: db_status_list
+description: "Elenca i database attualmente abilitati nel sistema e i loro tag."
+messages:
+  - role: user
+    content: "Esegui questo comando per vedere lo stato dei database: pwsh scripts/db-status.ps1 -list"

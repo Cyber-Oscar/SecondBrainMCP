@@ -1,0 +1,75 @@
+# --- Table Management Prompts ---
+kind: prompts
+name: table_advisor
+description: "Get advice on how to structure a table for specific data."
+messages:
+  - role: user
+    content: "Acting as an expert database architect specializing in SQLite, help me design an efficient schema. I want to create a table for: {{.description}}. What columns and data types (INTEGER, REAL, TEXT, BLOB) should I use?"
+arguments:
+  - name: description
+    description: "A description of the data you want to store (e.g., 'books and their authors')."
+
+---
+kind: prompts
+name: table_create
+description: "Instructions to create a new table using execute_sql."
+messages:
+  - role: user
+    content: "Please use the 'execute_sql' tool to execute this command: CREATE TABLE {{.tablename}} ({{.tablecolumns}});"
+arguments:
+  - name: tablename
+    description: "Name of the table to create."
+  - name: tablecolumns
+    description: "Column definitions (e.g., 'id INTEGER PRIMARY KEY, name TEXT')."
+
+---
+kind: prompts
+name: table_update
+description: "Instructions to update or insert data into a table using execute_sql."
+messages:
+  - role: user
+    content: "Please use the 'execute_sql' tool to execute this command: {{.sql_statement}}"
+arguments:
+  - name: sql_statement
+    description: "The full SQL statement (INSERT or UPDATE) to execute."
+
+---
+kind: prompts
+name: table_delete
+description: "Eliminazione sicura di righe da una tabella (con fase di preview)."
+messages:
+  - role: user
+    content: "1. Mostra le righe che corrispondono al filtro: pwsh scripts/table-delete.ps1 -db_path '{{.db_path}}' -tablename '{{.tablename}}' -condition '{{.condition}}' -preview\n2. Chiedi conferma all'utente.\n3. Solo dopo la conferma, esegui l'eliminazione effettiva."
+arguments:
+  - name: db_path
+    description: "Percorso del database (es. 'dbs/testdb.db')."
+  - name: tablename
+    description: "Nome della tabella."
+  - name: condition
+    description: "La condizione SQL WHERE (es. 'id = 5')."
+
+---
+kind: prompts
+name: table_remove
+description: "Rimozione sicura di una tabella (con anteprima dei dati)."
+messages:
+  - role: user
+    content: "1. Mostra un'anteprima del contenuto della tabella: pwsh scripts/table-remove.ps1 -db_path '{{.db_path}}' -tablename '{{.tablename}}' -preview\n2. Chiedi conferma esplicita all'utente.\n3. Solo dopo conferma, procedi con la rimozione definitiva."
+arguments:
+  - name: db_path
+    description: "Percorso del database (es. 'dbs/testdb.db')."
+  - name: tablename
+    description: "Nome della tabella da rimuovere."
+
+---
+kind: prompts
+name: table_rename
+description: "Instructions to rename a table using execute_sql."
+messages:
+  - role: user
+    content: "Please use the 'execute_sql' tool to execute this command: ALTER TABLE {{.old_name}} RENAME TO {{.new_name}};"
+arguments:
+  - name: old_name
+    description: "The current table name."
+  - name: new_name
+    description: "The new table name."

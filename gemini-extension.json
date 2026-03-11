@@ -1,0 +1,20 @@
+{
+  "name": "SecondBrain",
+  "version": "1.0.0",
+  "description": "Personal Knowledge Management (PKM) System for AI Agents",
+  "mcpServers": {
+    "second_brain": {
+      "command": "${extensionPath}${/}toolbox.exe",
+      "args": [
+        "--stdio",
+        "--tools-file",
+        "${extensionPath}${/}tools.yaml",
+        "--tools-folder",
+        "${extensionPath}${/}configs",
+        "--cwd",
+        "${extensionPath}"
+      ]
+    }
+  },
+  "contextFileName": "secondbrainstruct"
+}
