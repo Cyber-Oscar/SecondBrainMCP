@@ -46,6 +46,21 @@ arguments:
 
 ---
 kind: prompts
+name: db_manage_lock
+description: "Gestisce il Critical Lock per proteggere database o tabelle contro l'eliminazione accidentale."
+messages:
+  - role: user
+    content: "Esegui il seguente comando PowerShell per gestire la protezione: pwsh scripts/db-lock-manager.ps1 -db_path '{{.db_path}}'{{if .tablename}} -tablename '{{.tablename}}'{{end}} -action '{{.action}}'"
+arguments:
+  - name: db_path
+    description: "Percorso del database (es. 'dbs/work.db')."
+  - name: action
+    description: "Azione da compiere: 'lock' (proteggi), 'unlock' (sblocca), 'status' (verifica)."
+  - name: tablename
+    description: "Opzionale: Nome della tabella specifica da proteggere. Se vuoto, agisce sull'intero database."
+
+---
+kind: prompts
 name: db_tag_by_search
 description: "Cerca informazioni nei database e associa un tag specifico a tutti i database che contengono risultati rilevanti."
 messages:

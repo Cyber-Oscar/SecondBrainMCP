@@ -15,6 +15,15 @@ if (-not (Test-Path $db_path)) {
     exit 1
 }
 
+# --- CRITICAL LOCK CHECK ---
+$db_locked = & sqlite3 $db_path "SELECT value FROM _metadata WHERE key = 'lock:db';"
+$table_locked = & sqlite3 $db_path "SELECT value FROM _metadata WHERE key = 'lock:table:$tablename';"
+
+if ($db_locked -eq "true" -or $table_locked -eq "true") {
+    Write-Error "AZIONE NEGATA: La riga o tabella '$tablename' è PROTETTA (LOCKED). Rimuovi il blocco prima di procedere."
+    exit 1
+}
+
 if ($preview) {
     Write-Host "--- PREVIEW ELIMINAZIONE (Tabella: $tablename) ---"
     Write-Host "Righe che verranno rimosse con la condizione: $condition"

@@ -33,6 +33,15 @@ $yaml_path = Join-Path $config_dir "db-$dbname.yaml"
 $db_path = Join-Path $db_dir "$dbname.db"
 
 if ($status -eq "disabled") {
+    # --- CRITICAL LOCK CHECK ---
+    if (Test-Path $db_path) {
+        $is_locked = & sqlite3 $db_path "SELECT value FROM _metadata WHERE key = 'lock:db';"
+        if ($is_locked -eq "true") {
+            Write-Error "AZIONE NEGATA: Il database '$dbname' è PROTETTO (LOCKED). Rimuovi il blocco prima di disabilitarlo."
+            exit 1
+        }
+    }
+
     if (Test-Path $yaml_path) {
         Remove-Item $yaml_path
         Write-Host "Database '$dbname' DISABILITATO (file YAML rimosso)."
