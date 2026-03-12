@@ -1,4 +1,5 @@
 # --- Source Autogenerata per pippo ---
+# Tags: test, temp
 kind: sources
 name: pippo
 type: sqlite

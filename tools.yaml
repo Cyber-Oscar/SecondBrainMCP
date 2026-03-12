@@ -20,54 +20,55 @@ database: "dbs/pippo.db"
 ---
 # --- Native SQL Tools (Inside Database) ---
 kind: tools
-name: db_tables
-type: sqlite-sql
-source: my-sqlite-db
-description: "List all tables in the database."
-statement: "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_metadata';"
-
----
-kind: tools
-name: table_info
-type: sqlite-sql
-source: my-sqlite-db
-description: "Show the schema (CREATE statement) for a specific table."
-statement: "SELECT sql FROM sqlite_master WHERE type='table' AND name = ?;"
-parameters:
-  - name: tablename
-    type: string
-    description: "The name of the table to inspect."
-
----
-kind: tools
 name: execute_sql
 type: sqlite-execute-sql
 source: my-sqlite-db
 description: "Execute a generic SQL statement against the database (SELECT, INSERT, UPDATE, etc.)."
 
 ---
-kind: tools
+# --- SQL Prompts (Mapping to execute_sql) ---
+
+kind: prompts
+name: db_tables
+description: "List all tables in the database using execute_sql."
+messages:
+  - role: user
+    content: "Please use the 'execute_sql' tool to execute this command: SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_metadata';"
+
+---
+kind: prompts
+name: table_info
+description: "Show the schema (CREATE statement) for a specific table using execute_sql."
+messages:
+  - role: user
+    content: "Please use the 'execute_sql' tool to execute this command: SELECT sql FROM sqlite_master WHERE type='table' AND name = '{{.tableName}}';"
+arguments:
+  - name: tableName
+    description: "The name of the table to inspect."
+
+---
+kind: prompts
 name: explain_sql
-type: sqlite-sql
-source: my-sqlite-db
-description: "Analyze a SQL query without executing it to see the execution plan and verify syntax."
-statement: "EXPLAIN QUERY PLAN {{.sql}};"
-templateParameters:
+description: "Analyze a SQL query without executing it to see the execution plan and verify syntax (via execute_sql)."
+messages:
+  - role: user
+    content: "Please use the 'execute_sql' tool to execute this command: EXPLAIN QUERY PLAN {{.sql}}"
+arguments:
   - name: sql
-    type: string
     description: "The SQL query to analyze."
 
 ---
-kind: tools
+kind: prompts
 name: list_table
-type: sqlite-sql
-source: my-sqlite-db
-description: "Lists all content from a specific table."
-statement: "SELECT * FROM {{.tablename}};"
-templateParameters:
-  - name: tablename
-    type: string
+description: "Lists content from a specific table, with optional filtering (via execute_sql)."
+messages:
+  - role: user
+    content: "Please use the 'execute_sql' tool to execute this command: SELECT * FROM {{.tableName}}{{if .whereClause}} WHERE {{.whereClause}}{{end}};"
+arguments:
+  - name: tableName
     description: "The name of the table to inspect."
+  - name: whereClause
+    description: "Optional SQL WHERE clause (e.g., 'category = ''work''' or 'id > 10')."
 
 ---
 # --- Table Management Prompts ---
@@ -258,7 +259,7 @@ arguments:
   - name: tablename
     description: "Nome della tabella da ottimizzare."
   - name: columns
-    description: "Lista di colonne TESTUALI separate da virgola. Esempi: 'contenuto' (se unico campo), 'titolo, biografia, note' (per ricerca profonda). NON inserire l'ID o colonne numeriche."
+    description: "Lista di colonne TESTUALI separate da virgola. Esempi: 'contenuto' (se unico campo), 'titolo, biografia, note' (per ricerca profonda). NON inserire'ID o colonne numeriche."
 
 ---
 kind: prompts
