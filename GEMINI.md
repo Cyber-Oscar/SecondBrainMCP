@@ -59,7 +59,31 @@ This will launch the UI on `http://127.0.0.1:5000/` and start the MCP listener.
 2. **SQLite Dependency**: The PowerShell scripts depend on `sqlite3` being available in the system `PATH`.
 3. Prompt Placeholders: Use `{{.Args.variable}}` or `{{.variable}}` in `tools.yaml` templates for dynamic values.
 4. **Rigore Documentale**: In mancanza di riscontri espliciti nella documentazione, evita tentativi o supposizioni sulla sintassi; chiedi chiarimenti o segnala l'impasse.
+5. **Catalogazione Mandatoria**: Ogni inserimento di dati deve seguire il **Protocollo "Universal Modular Table Schema"** per garantire atomicità e modularità.
 
+---
+
+## Data Cataloging Protocol: "Universal Modular Table Schema"
+
+Obiettivo: Organizzare la conoscenza in unità atomiche, scansionabili e modulari.
+
+### 1. Architettura
+- **Domain (Database)**: Macro-ambiente (es. INFORMATICA).
+- **Family (Tabella)**: Gruppo di entità correlate (es. LOGICA_DI_BUSINESS).
+- **Module (Riga)**: Singola istanza atomica (es. GIT_MERGE).
+
+### 2. Interface (Schema Fisso delle Colonne)
+Ogni tabella deve tendenzialmente includere queste 5 colonne:
+- **Identity**: Nome univoco e ID del concetto.
+- **Context**: Collocazione gerarchica (Taxonomy).
+- **Core Logic**: Il "How", meccanismo tecnico o comando principale.
+- **Constraints**: Limiti, errori o criticità.
+- **Payload**: Dati variabili in formato strutturato (JSON-like).
+
+### 3. Regole di Modularità
+- **Scomposizione Verticale**: Se un modulo è complesso, aggiungere righe, non colonne.
+- **Cross-Linking**: Usare ID per i riferimenti, evitare ripetizioni.
+- **Atomicità**: Ogni riga deve avere senso compiuto se estratta dal contesto.
 
 ---
 

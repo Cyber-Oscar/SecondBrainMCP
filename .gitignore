@@ -2,3 +2,5 @@ toolbox.exe
 toolbox_ui_log.txt
 dbs/testdb.db
 configs/db-pippo.yaml
+dbs/informatica.db
+configs/db-informatica.yaml

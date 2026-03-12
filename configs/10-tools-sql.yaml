@@ -41,13 +41,14 @@ templateParameters:
 kind: tools
 name: list_table
 type: sqlite-sql
+# --- Native SQL Tools (Inside Database) ---
+kind: tools
+name: execute_sql
+type: sqlite-execute-sql
 source: my-sqlite-db
-description: "Lists all content from a specific table."
-statement: "SELECT * FROM {{.tablename}};"
-templateParameters:
-  - name: tablename
-    type: string
-    description: "The name of the table to inspect."
+description: "Execute a generic SQL statement against the database. MANDATORY: All data must follow the 'Universal Modular Table Schema' protocol."
+
+---
 # --- SQL Prompts (Mapping to execute_sql) ---
 
 kind: prompts

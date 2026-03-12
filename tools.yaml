@@ -84,6 +84,56 @@ arguments:
 
 ---
 kind: prompts
+name: table_modular_advisor
+description: "Get schema advice following the Universal Modular Table Schema protocol."
+messages:
+  - role: user
+    content: |
+      Help me design a table for '{{.topic}}' following the **Universal Modular Table Schema** protocol.
+      The table must include these columns:
+      - **Identity**: Unique name/ID.
+      - **Context**: Hierarchy/Taxonomy.
+      - **Core Logic**: Technical mechanism/How-to.
+      - **Constraints**: Limits/Failures.
+      - **Payload**: Structured JSON-like field for variable attributes.
+      
+      Suggest the exact SQL CREATE TABLE statement.
+arguments:
+  - name: topic
+    description: "The topic to catalog (e.g., 'Encryption', 'Cloud Storage')."
+
+---
+kind: prompts
+name: table_modular_insert
+description: "Format and insert new data into a modular table using the mandatory protocol."
+messages:
+  - role: user
+    content: |
+      I want to catalog '{{.item_name}}' into the table '{{.tablename}}'.
+      Please format the data according to the **Universal Modular Table Schema**:
+      1. **Identity**: {{.item_name}}
+      2. **Context**: {{.context}}
+      3. **Core Logic**: {{.logic}}
+      4. **Constraints**: {{.constraints}}
+      5. **Payload**: {{.payload}}
+      
+      Generate and execute the INSERT statement using the 'execute_sql' tool.
+arguments:
+  - name: tablename
+    description: "Target table name."
+  - name: item_name
+    description: "Name/Identity of the item."
+  - name: context
+    description: "Taxonomy/Context."
+  - name: logic
+    description: "Core mechanism or 'How-to'."
+  - name: constraints
+    description: "Limits or critical conditions."
+  - name: payload
+    description: "Variable data (JSON format preferred)."
+
+---
+kind: prompts
 name: table_create
 description: "Instructions to create a new table using execute_sql."
 messages:
