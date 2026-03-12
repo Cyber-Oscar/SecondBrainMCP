@@ -1,0 +1,4 @@
+kind: sources
+name: test-db
+type: sqlite
+database: "dbs/testdb.db"
