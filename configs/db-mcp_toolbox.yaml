@@ -1,0 +1,5 @@
+# --- Source Autogenerata per mcp_toolbox ---
+kind: sources
+name: mcp_toolbox
+type: sqlite
+database: "dbs/mcp_toolbox.db"
