@@ -126,3 +126,16 @@ description: "Elenca i database attualmente abilitati nel sistema e i loro tag."
 messages:
   - role: user
     content: "Esegui questo comando per vedere lo stato dei database: pwsh scripts/db-status.ps1 -list"
+
+---
+kind: prompts
+name: db_rename_safe
+description: "Rinomina un database e aggiorna atomicamente tutti i riferimenti UMLS (Link) tramite script PowerShell."
+messages:
+  - role: user
+    content: "Esegui la ridenominazione sicura e il refactoring dei link: pwsh scripts/db-rename.ps1 -old_name '{{.old_name}}' -new_name '{{.new_name}}'"
+arguments:
+  - name: old_name
+    description: "Nome attuale del database (senza .db)."
+  - name: new_name
+    description: "Nuovo nome desiderato (senza .db)."

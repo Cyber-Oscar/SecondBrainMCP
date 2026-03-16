@@ -106,3 +106,36 @@ arguments:
     description: "The current table name."
   - name: new_name
     description: "The new table name."
+
+---
+kind: prompts
+name: table_link
+description: "Crea un collegamento dinamico tra concetti (UMLS) usando puntatori db:tab:id."
+messages:
+  - role: user
+    content: |
+      Esegui il comando PowerShell per creare il link UMLS:
+      pwsh scripts/table-link-create.ps1 -concept '{{.concept}}' -argument '{{.argument}}' -verb '{{.verb}}' -link_db '{{.link_db}}'
+      
+      **Nota**: Assicurati che il formato dei puntatori sia 'nome_db:nome_tabella:id'.
+arguments:
+  - name: concept
+    description: "Il puntatore Sorgente (es. 'master_brain:logica:101')."
+  - name: argument
+    description: "Il puntatore Destinazione (es. 'workdb:task:42')."
+  - name: verb
+    description: "Il tipo di relazione (es. 'spiega', 'implementa')."
+  - name: link_db
+    description: "Il nome del database dei link (senza .db)."
+
+---
+kind: prompts
+name: table_link_list
+description: "Elenca tutte le relazioni attive scansionando i database *_link.db."
+messages:
+  - role: user
+    content: |
+      Esegui la scansione delle relazioni UMLS:
+      1. Trova tutti i file in `dbs/` che finiscono con `_link.db`.
+      2. Per ogni database trovato, usa 'execute_sql' per mostrare il contenuto della tabella `associations`.
+      3. Se possibile, prova a risolvere i nomi degli oggetti puntati (facoltativo).

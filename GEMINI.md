@@ -5,6 +5,7 @@
 Each database represents a specific area of interest (e.g., "Personal", "Work", "Research"), and tables represent key concepts with their characteristics defined as attributes.
 
 ## Key Technologies
+
 - **MCP Toolbox (`toolbox.exe`)**: The server that exposes tools and prompts to the agent.
 - **SQLite**: The underlying storage engine for the "brain."
 - **PowerShell (pwsh)**: Used for database and table management (creation, deletion, updates).
@@ -26,18 +27,21 @@ Each database represents a specific area of interest (e.g., "Personal", "Work", 
 ## Usage & Operations
 
 ### Database Management
+
 - **Create**: `pwsh scripts/db-create.ps1 -dbname "name"`
 - **Delete**: `pwsh scripts/db-delete.ps1 -dbname "name"`
 - **Rename**: `pwsh scripts/db-rename.ps1 -old_name "old" -new_name "new"`
 - **Show Content**: `pwsh scripts/db-show.ps1 -db_path "path" -tablename "table"`
 
 ### Table & Data Management
+
 - **Create Table**: `pwsh scripts/table-create.ps1 -db_path "path" -tablename "name" -columns "def"`
 - **Update/Insert**: `pwsh scripts/table-update.ps1 -db_path "path" -tablename "name" -data "values"`
 - **Delete Rows**: `pwsh scripts/table-delete.ps1 -db_path "path" -tablename "name" -condition "where"`
 - **Remove Table**: `pwsh scripts/table-remove.ps1 -db_path "path" -tablename "name"`
 
 ### AI-Driven Queries
+
 - **Scan for Context**: `python scripts/scan.py "prompt"` (Search for relevant tables across databases).
 - **Natural Language Ask**: `python scripts/ask.py "prompt" --tables "t1,t2"` (Query specific tables using natural language).
 
@@ -68,12 +72,15 @@ This will launch the UI on `http://127.0.0.1:5000/` and start the MCP listener.
 Obiettivo: Organizzare la conoscenza in unità atomiche, scansionabili e modulari.
 
 ### 1. Architettura
+
 - **Domain (Database)**: Macro-ambiente (es. INFORMATICA).
 - **Family (Tabella)**: Gruppo di entità correlate (es. LOGICA_DI_BUSINESS).
 - **Module (Riga)**: Singola istanza atomica (es. GIT_MERGE).
 
 ### 2. Interface (Schema Fisso delle Colonne)
+
 Ogni tabella deve tendenzialmente includere queste 5 colonne:
+
 - **Identity**: Nome univoco e ID del concetto.
 - **Context**: Collocazione gerarchica (Taxonomy).
 - **Core Logic**: Il "How", meccanismo tecnico o comando principale.
@@ -81,9 +88,41 @@ Ogni tabella deve tendenzialmente includere queste 5 colonne:
 - **Payload**: Dati variabili in formato strutturato (JSON-like).
 
 ### 3. Regole di Modularità
+
 - **Scomposizione Verticale**: Se un modulo è complesso, aggiungere righe, non colonne.
 - **Cross-Linking**: Usare ID per i riferimenti, evitare ripetizioni.
 - **Atomicità**: Ogni riga deve avere senso compiuto se estratta dal contesto.
+
+---
+
+## Data Linking Protocol: "Universal Modular Link Schema" (UMLS)
+
+Obiettivo: Creare connessioni dinamiche, pesate e persistenti tra concetti distribuiti in database diversi.
+
+### 1. Architettura dei Link
+
+- **Storage**: I link risiedono in database dedicati con suffisso `_link.db` (es. `ricerca_link.db`).
+- **Tabella Standard**: Ogni `_link.db` deve contenere una tabella chiamata `associations`.
+- **Puntatori (URI Semplice)**: Il formato per puntare a un record è `nome_db:nome_tabella:id`.
+
+### 2. Interface (Schema delle Colonne)
+
+La tabella `associations` è composta da 4 colonne:
+
+- **id**: INTEGER PRIMARY KEY AUTOINCREMENT.
+- **concept**: TEXT - Il "Padre" o sorgente del legame (`db:tab:id`).
+- **argument**: TEXT - Il "Figlio" o destinazione del legame (`db:tab:id`).
+- **metadata**: TEXT (JSON) - Il "Taccuino dell'IA" per gestire la biologia del link.
+  - `verb`: Il tipo di relazione (es. "spiega", "implementa").
+  - `hits`: Contatore di accessi (gestito dall'IA).
+  - `last_accessed`: Timestamp dell'ultimo utilizzo (gestito dall'IA).
+  - `weight`: Importanza relativa (0.0 - 1.0).
+
+### 3. Regole di Evoluzione (Biologia del Cervello)
+
+- **Persistenza**: I link non sono session-bound, ma persistono nel database.
+- **Dinamismo**: Il "Peso" di un link non è statico; l'IA lo ricalcola in base alla frequenza d'uso (hits) e alla freschezza (last_accessed).
+- **Refactoring**: In caso di ridenominazione di un database, lo script di sistema deve aggiornare massivamente i puntatori nel campo `concept` e `argument` di tutti i database `_link.db`.
 
 ---
 
@@ -92,8 +131,8 @@ Ogni tabella deve tendenzialmente includere queste 5 colonne:
 - **Inizializzazione**: La struttura iniziale di `tools.yaml` è stata definita seguendo le linee guida in `doc-info.md`.
 - **Scelta Architetturale (Ibrida)**: Per garantire la massima flessibilità (creazione dinamica di nuovi database non pre-configurati), si è deciso di utilizzare prevalentemente **Script Esterni (PowerShell/Python)** wrappati in `kind: prompts`. Il SQL nativo (`sqlite-sql`) è riservato esclusivamente a database "Master" con percorso fisso.
 - **Struttura SecondBrain**:
-    - **DB**: Operazioni di `rename`, `create`, `delete`, `refresh`, `update` (migrazioni) e `show` (ispezione).
-    - **Table**: Gestione tabelle (`create`, `remove`, `rename`, `show`) e dati (`update`/insert, `delete`).
+  - **DB**: Operazioni di `rename`, `create`, `delete`, `refresh`, `update` (migrazioni) e `show` (ispezione).
+  - **Table**: Gestione tabelle (`create`, `remove`, `rename`, `show`) e dati (`update`/insert, `delete`).
     - **Intelligence**: `/scan` per trovare il contesto tra i DB e `/ask` per interrogazioni in linguaggio naturale.
- - Decisione architetturale: Utilizzo di script esterni (PowerShell/Python) tramite 'kind: prompts' per operazioni strutturali e dinamiche sui database, per superare il limite delle 'sources' statiche di MCP      │ 
-│    Toolbox. SQL nativo riservato a DB fissi.
+- Decisione architetturale: Utilizzo di script esterni (PowerShell/Python) tramite 'kind: prompts' per operazioni strutturali e dinamiche sui database, per superare il limite delle 'sources' statiche di MCP
+Toolbox. SQL nativo riservato a DB fissi.

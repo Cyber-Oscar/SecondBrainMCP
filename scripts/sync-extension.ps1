@@ -39,13 +39,11 @@ if (Test-Path (Join-Path $source_dir "secondbrainstruct")) {
     Copy-Item -Path (Join-Path $source_dir "secondbrainstruct") -Destination $dest_dir -Force
     Write-Host " - OK: secondbrainstruct"
 }
-<<<<<<< HEAD
-=======
+
 if (Test-Path (Join-Path $source_dir "tools.yaml")) {
     Copy-Item -Path (Join-Path $source_dir "tools.yaml") -Destination $dest_dir -Force
     Write-Host " - OK: tools.yaml"
 }
->>>>>>> feature/testComandi
 
 # 5. Generazione gemini-extension.json (Manifest dell'estensione)
 # Usiamo stringhe semplici per evitare problemi di escaping con PowerShell
@@ -58,11 +56,8 @@ $manifest = '{
       "command": "${extensionPath}${/}toolbox.exe",
       "args": [
         "--stdio",
-<<<<<<< HEAD
-=======
         "--tools-file",
         "${extensionPath}${/}tools.yaml",
->>>>>>> feature/testComandi
         "--tools-folder",
         "${extensionPath}${/}configs",
         "--cwd",
