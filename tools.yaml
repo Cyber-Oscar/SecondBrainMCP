@@ -11,13 +11,6 @@ type: sqlite
 database: "dbs/master_brain.db"
 
 ---
-# --- Source Autogenerata per pippo ---
-kind: sources
-name: pippo
-type: sqlite
-database: "dbs/pippo.db"
-
----
 # --- Native SQL Tools (Inside Database) ---
 kind: tools
 name: execute_sql
@@ -48,17 +41,6 @@ arguments:
 
 ---
 kind: prompts
-name: explain_sql
-description: "Analyze a SQL query without executing it to see the execution plan and verify syntax (via execute_sql)."
-messages:
-  - role: user
-    content: "Please use the 'execute_sql' tool to execute this command: EXPLAIN QUERY PLAN {{.sql}}"
-arguments:
-  - name: sql
-    description: "The SQL query to analyze."
-
----
-kind: prompts
 name: list_table
 description: "Lists content from a specific table, with optional filtering (via execute_sql)."
 messages:
@@ -72,40 +54,10 @@ arguments:
 
 ---
 # --- Table Management Prompts ---
-kind: prompts
-name: table_advisor
-description: "Get advice on how to structure a table for specific data."
-messages:
-  - role: user
-    content: "Acting as an expert database architect specializing in SQLite, help me design an efficient schema. I want to create a table for: {{.description}}. What columns and data types (INTEGER, REAL, TEXT, BLOB) should I use?"
-arguments:
-  - name: description
-    description: "A description of the data you want to store (e.g., 'books and their authors')."
 
----
-kind: prompts
-name: table_modular_advisor
-description: "Get schema advice following the Universal Modular Table Schema protocol."
-messages:
-  - role: user
-    content: |
-      Help me design a table for '{{.topic}}' following the **Universal Modular Table Schema** protocol.
-      The table must include these columns:
-      - **Identity**: Unique name/ID.
-      - **Context**: Hierarchy/Taxonomy.
-      - **Core Logic**: Technical mechanism/How-to.
-      - **Constraints**: Limits/Failures.
-      - **Payload**: Structured JSON-like field for variable attributes.
-      
-      Suggest the exact SQL CREATE TABLE statement.
-arguments:
-  - name: topic
-    description: "The topic to catalog (e.g., 'Encryption', 'Cloud Storage')."
-
----
 kind: prompts
 name: table_modular_insert
-description: "Format and insert new data into a modular table using the mandatory protocol."
+description: "Format and insert new data into a modular table. Adds automatic 'last_updated' timestamp to the Payload."
 messages:
   - role: user
     content: |
@@ -115,7 +67,7 @@ messages:
       2. **Context**: {{.context}}
       3. **Core Logic**: {{.logic}}
       4. **Constraints**: {{.constraints}}
-      5. **Payload**: {{.payload}}
+      5. **Payload**: Merge '{{.payload}}' with {"last_updated": "CURRENT_TIMESTAMP_ISO"}.
       
       Generate and execute the INSERT statement using the 'execute_sql' tool.
 arguments:
@@ -146,255 +98,136 @@ arguments:
     description: "Column definitions (e.g., 'id INTEGER PRIMARY KEY, name TEXT')."
 
 ---
-kind: prompts
-name: table_update
-description: "Instructions to update or insert data into a table using execute_sql."
-messages:
-  - role: user
-    content: "Please use the 'execute_sql' tool to execute this command: {{.sql_statement}}"
-arguments:
-  - name: sql_statement
-    description: "The full SQL statement (INSERT or UPDATE) to execute."
-
----
-kind: prompts
-name: table_delete
-description: "Eliminazione sicura di righe da una tabella (con fase di preview)."
-messages:
-  - role: user
-    content: "1. Mostra le righe che corrispondono al filtro: pwsh scripts/table-delete.ps1 -db_path '{{.db_path}}' -tablename '{{.tablename}}' -condition '{{.condition}}' -preview\n2. Chiedi conferma all'utente.\n3. Solo dopo la conferma, esegui l'eliminazione effettiva."
-arguments:
-  - name: db_path
-    description: "Percorso del database (es. 'dbs/testdb.db')."
-  - name: tablename
-    description: "Nome della tabella."
-  - name: condition
-    description: "La condizione SQL WHERE (es. 'id = 5')."
-
----
-kind: prompts
-name: table_remove
-description: "Rimozione sicura di una tabella (con anteprima dei dati)."
-messages:
-  - role: user
-    content: "1. Mostra un'anteprima del contenuto della tabella: pwsh scripts/table-remove.ps1 -db_path '{{.db_path}}' -tablename '{{.tablename}}' -preview\n2. Chiedi conferma esplicita all'utente.\n3. Solo dopo conferma, procedi con la rimozione definitiva."
-arguments:
-  - name: db_path
-    description: "Percorso del database (es. 'dbs/testdb.db')."
-  - name: tablename
-    description: "Nome della tabella da rimuovere."
-
----
-kind: prompts
-name: table_rename
-description: "Instructions to rename a table using execute_sql."
-messages:
-  - role: user
-    content: "Please use the 'execute_sql' tool to execute this command: ALTER TABLE {{.old_name}} RENAME TO {{.new_name}};"
-arguments:
-  - name: old_name
-    description: "The current table name."
-  - name: new_name
-    description: "The new table name."
-
----
 # --- DB Management Prompts ---
+
 kind: prompts
 name: db_create
-description: "Crea un nuovo database SQLite, genera il file configs/db-<nomedb>.yaml e inserisce la dichiarazione di una nuova source di tipo sqlite."
+description: "Crea un nuovo database SQLite e le relative configurazioni."
 messages:
   - role: user
-    content: "Esegui il seguente comando PowerShell per creare il database: pwsh scripts/db-create.ps1 -dbname '{{.dbname}}'"
+    content: "Esegui comando PowerShell: pwsh scripts/db-create.ps1 -dbname '{{.dbname}}'"
 arguments:
   - name: dbname
-    description: "Il nome del database da creare (es. 'pippo')."
+    description: "Il nome del database da creare."
 
 ---
 kind: prompts
-name: db_enable
-description: "Abilita un database esistente (crea il file YAML in configs/)."
-messages:
-  - role: user
-    content: "Esegui the seguente comando PowerShell per abilitare il database: pwsh scripts/db-status.ps1 -dbname '{{.dbname}}' -status 'enabled'{{if .tags}} -tags '{{.tags}}'{{end}}"
+name: db_snapshot
+description: "Crea uno snapshot (backup temporizzato) di uno o tutti i database, inclusi i relativi database di collegamento UMLS."
 arguments:
   - name: dbname
-    description: "Il nome del database da abilitare."
-  - name: tags
-    description: "Opzionale: Tag da assegnare al database (es. 'work, finance')."
+    description: "Opzionale: Nome del database specifico da salvare."
+  - name: all
+    description: "Opzionale: Impostare a true per salvare TUTTI i database."
+messages:
+  - role: user
+    content: "Esegui il backup: pwsh scripts/db-backup.ps1{{if .dbname}} -dbname '{{.dbname}}'{{end}}{{if .all}} -all{{end}} -action 'backup'"
 
 ---
 kind: prompts
-name: db_disable
-description: "Disabilita un database (rimuove il file YAML da configs/)."
-messages:
-  - role: user
-    content: "Esegui il seguente comando PowerShell per disabilitare il database: pwsh scripts/db-status.ps1 -dbname '{{.dbname}}' -status 'disabled'"
+name: db_restore
+description: "Ripristina un database a uno stato precedente (snapshot)."
 arguments:
   - name: dbname
-    description: "Il nome del database da disabilitare."
-
----
-kind: prompts
-name: db_delete
-description: "Eliminazione TOTALE di un database (con fase di preview)."
+    description: "Nome del database da ripristinare."
+  - name: snapshot_id
+    description: "L'identificatore temporale dello snapshot."
 messages:
   - role: user
-    content: "1. Mostra i dettagli del database da eliminare: pwsh scripts/db-delete.ps1 -dbname '{{.dbname}}' -preview\n2. Chiedi conferma totale all'utente.\n3. Solo dopo conferma, procedi con l'eliminazione fisica."
-arguments:
-  - name: dbname
-    description: "Nome del database da eliminare fisicamente."
-
----
-kind: prompts
-name: db_manage_lock
-description: "Gestisce il Critical Lock per proteggere database o tabelle contro l'eliminazione accidentale."
-messages:
-  - role: user
-    content: "Esegui il seguente comando PowerShell per gestire la protezione: pwsh scripts/db-lock-manager.ps1 -db_path '{{.db_path}}'{{if .tablename}} -tablename '{{.tablename}}'{{end}} -action '{{.action}}'"
-arguments:
-  - name: db_path
-    description: "Percorso del database (es. 'dbs/work.db')."
-  - name: action
-    description: "Azione da compiere: 'lock' (proteggi), 'unlock' (sblocca), 'status' (verifica)."
-  - name: tablename
-    description: "Opzionale: Nome della tabella specifica da proteggere. Se vuoto, agisce sull'intero database."
-
----
-kind: prompts
-name: db_tag_by_search
-description: "Cerca informazioni nei database e associa un tag specifico a tutti i database che contengono risultati rilevanti."
-messages:
-  - role: user
-    content: "1. Usa 'scan_context' per cercare: '{{.query}}'\n2. Per ogni database identificato come rilevante, esegui: pwsh scripts/db-tag-manager.ps1 -dbname <nome_db> -action 'add' -tag '{{.tag}}'"
-arguments:
-  - name: query
-    description: "L'argomento o la parola chiave da cercare (es. 'ricevute mediche')."
-  - name: tag
-    description: "Il tag da associare ai database trovati (es. 'salute')."
-
----
-kind: prompts
-name: db_remove_tag
-description: "Rimuove un singolo tag da un database."
-messages:
-  - role: user
-    content: "Esegui il seguente comando PowerShell per rimuovere il tag: pwsh scripts/db-tag-manager.ps1 -dbname '{{.dbname}}' -action 'remove' -tag '{{.tag}}'"
-arguments:
-  - name: dbname
-    description: "Nome del database."
-  - name: tag
-    description: "Il singolo tag da rimuovere."
-
----
-kind: prompts
-name: db_list_by_tag
-description: "Elenca tutti i database che possiedono un determinato tag."
-messages:
-  - role: user
-    content: "Esegui il seguente comando PowerShell per cercare database per tag: pwsh scripts/db-tag-manager.ps1 -action 'list' -tag '{{.tag}}'"
-arguments:
-  - name: tag
-    description: "Il tag da cercare."
-
----
-kind: prompts
-name: db_index
-description: "Ottimizza una tabella creando indici Full-Text Search (FTS5). Scegli le colonne testuali (es. titolo, note) dove cercherai informazioni. Evita l'ID."
-messages:
-  - role: user
-    content: "Esegui il seguente comando PowerShell per indicizzare la tabella: pwsh scripts/db-optimize.ps1 -db_path '{{.db_path}}' -tablename '{{.tablename}}' -text_columns '{{.columns}}'"
-arguments:
-  - name: db_path
-    description: "Percorso del file .db (es. 'dbs/work.db')."
-  - name: tablename
-    description: "Nome della tabella da ottimizzare."
-  - name: columns
-    description: "Lista di colonne TESTUALI separate da virgola. Esempi: 'contenuto' (se unico campo), 'titolo, biografia, note' (per ricerca profonda). NON inserire'ID o colonne numeriche."
-
----
-kind: prompts
-name: ext_update
-description: "Sincronizza i file YAML locali con la cartella dell'estensione globale mcp-toolbox per rendere effettive le modifiche."
-messages:
-  - role: user
-    content: "Esegui il seguente comando PowerShell per aggiornare l'estensione: pwsh scripts/sync-extension.ps1"
-
----
-kind: prompts
-name: db_status_list
-description: "Elenca i database attualmente abilitati nel sistema e i loro tag."
-messages:
-  - role: user
-    content: "Esegui questo comando per vedere lo stato dei database: pwsh scripts/db-status.ps1 -list"
+    content: "Esegui il ripristino: pwsh scripts/db-backup.ps1 -dbname '{{.dbname}}' -snapshot_id '{{.snapshot_id}}' -action 'restore'"
 
 ---
 # --- Intelligence Prompts ---
+
 kind: prompts
-name: scan_context
-description: "Search across all databases to find the best tables for a given context."
+name: brain_import_md
+description: "Importa note Markdown nel SecondBrain, mappandole nel protocollo modulare ed estraendo i link [[Backlinks]]."
+arguments:
+  - name: path
+    description: "Percorso del file .md o della cartella da importare."
+  - name: db
+    description: "Opzionale: Nome del database di destinazione (default 'notes')."
 messages:
   - role: user
-    content: "Search for tables related to '{{.query}}' across all available databases using the scan script."
+    content: "Avvia importazione Markdown: python scripts/md-to-brain.py '{{.path}}'{{if .db}} --db '{{.db}}'{{end}}"
+
+---
+kind: prompts
+name: brain_status
+description: "Visualizza una dashboard di riepilogo dello stato del SecondBrain."
+messages:
+  - role: user
+    content: "Genera il report di stato: python scripts/brain-status.py"
+
+---
+kind: prompts
+name: brain_settings
+description: "Gestisce le impostazioni globali (percorsi, preferenze, soglie)."
+arguments:
+  - name: action
+    description: "Azione: 'list', 'get', 'set', 'reset'."
+  - name: key
+    description: "Opzionale: La chiave dell'impostazione."
+  - name: value
+    description: "Opzionale: Il nuovo valore."
+messages:
+  - role: user
+    content: "Esegui comando impostazioni: python scripts/settings-manager.py {{.action}}{{if .key}} --key '{{.key}}'{{end}}{{if .value}} --value '{{.value}}'{{end}}"
+
+---
+kind: prompts
+name: brain_sync
+description: "Avvia l'Auto-Linker per creare connessioni UMLS tra database."
+arguments:
+  - name: include
+    description: "Opzionale: Database da includere."
+  - name: threshold
+    description: "Opzionale: Soglia minima di matching."
+messages:
+  - role: user
+    content: "Esegui neurogenesi: python scripts/auto-linker.py{{if .include}} --include '{{.include}}'{{end}}{{if .threshold}} --threshold {{.threshold}}{{end}}"
+
+---
+kind: prompts
+name: brain_semantic_sync
+description: "Genera o aggiorna l'Embedding Layer (vettori semantici) per tutti i record."
+messages:
+  - role: user
+    content: "Sincronizza lo spazio semantico: python scripts/semantic-engine.py sync"
+
+---
+kind: prompts
+name: brain_semantic_search
+description: "Trova record correlati per significato (concetto)."
 arguments:
   - name: query
-    description: "The natural language query to find context for."
+    description: "Il concetto da cercare."
+  - name: top
+    description: "Opzionale: Numero di risultati."
+messages:
+  - role: user
+    content: "Cerca semanticamente: python scripts/semantic-engine.py search --query '{{.query}}'{{if .top}} --top {{.top}}{{end}}"
+
+---
+kind: prompts
+name: brain_resolve
+description: "Risolve i conflitti tra database basandosi sui timestamp."
+messages:
+  - role: user
+    content: "Avvia risoluzione conflitti: python scripts/conflict-resolver.py --strategy latest"
 
 ---
 kind: prompts
 name: ask_natural_language
-description: "Query the databases using natural language."
-messages:
-  - role: user
-    content: "Ask the 'brain' about '{{.query}}' using these tables: {{.tables}}."
+description: "Interroga il 'cervello' in linguaggio naturale con consapevolezza di stato."
 arguments:
   - name: query
-    description: "The question to ask the brain."
-  - name: tables
-    description: "Comma-separated list of tables to involve (e.g., 'users,orders')."
-
----
-kind: prompts
-name: bridge_discovery
-description: "Cerca potenziali connessioni, mostra i contenuti dei record e propone il link nel Master Brain."
+    description: "La domanda da porre."
 messages:
   - role: user
-    content: "1. Usa 'scan_context' per trovare tabelle rilevanti per '{{.query}}'.\n2. Per ogni potenziale link trovato:\n   a. Mostra il contenuto del record sorgente e del record destinazione (usa 'list_table' o 'execute_sql').\n   b. Spiega perché sembrano correlati.\n3. Chiedi all'utente: 'Confermi il collegamento di questi elementi nel Master Brain?'"
-arguments:
-  - name: query
-    description: "L'argomento o il progetto per cui cercare connessioni."
-
----
-kind: prompts
-name: bridge_commit
-description: "Salva definitivamente le relazioni confermate dall'utente nel Master Brain."
-messages:
-  - role: user
-    content: "Esegui il seguente comando PowerShell per salvare il link: pwsh scripts/bridge-commit.ps1 -source_db '{{.s_db}}' -source_table '{{.s_table}}' -source_id {{.s_id}} -target_db '{{.t_db}}' -target_table '{{.t_table}}' -target_id {{.t_id}} -label '{{.label}}'"
-arguments:
-  - name: s_db
-    description: "DB Sorgente."
-  - name: s_table
-    description: "Tabella Sorgente."
-  - name: s_id
-    description: "ID Sorgente."
-  - name: t_db
-    description: "DB Destinazione."
-  - name: t_table
-    description: "Tabella Destinazione."
-  - name: t_id
-    description: "ID Destinazione."
-  - name: label
-    description: "Descrizione del legame (es. 'correlato a progetto X')."
-
----
-kind: prompts
-name: search_and_tag_items
-description: "Cerca elementi specifici e associa loro un tag."
-messages:
-  - role: user
-    content: "1. Cerca '{{.query}}' usando 'ask_natural_language'.\n2. Identifica gli ID delle righe rilevanti.\n3. Per ogni riga, esegui: pwsh scripts/item-tag-manager.ps1 -db_path <percorso_db> -tablename <tabella> -row_id <id> -action 'add' -tag '{{.tag}}'"
-arguments:
-  - name: query
-    description: "Cosa cercare (es: 'tutte le fatture di Marzo')."
-  - name: tag
-    description: "Il tag da applicare ai singoli elementi trovati (es: 'pagato')."
+    content: |
+      Obiettivo: Rispondere a "{{.query}}".
+      1. **Stato**: Verifica `python scripts/settings-manager.py get --key preferences.show_status_before_op`. 
+         Se 'True', esegui `python scripts/brain-status.py`.
+      2. **Ricerca**: Usa `python scripts/semantic-engine.py search --query '{{.query}}'`.
+      3. **Dettaglio**: Usa `python scripts/ask.py '{{.query}}' --tables ...`.
