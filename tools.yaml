@@ -104,8 +104,19 @@ arguments:
 
 ---
 kind: prompts
+name: brain_resolve
+description: "Analizza i database alla ricerca di record conflittuali (stessa Identity con dati diversi) e applica strategie di risoluzione."
+arguments:
+  - name: strategy
+    description: "Opzionale: 'latest' (vince il più recente) o 'report' (elenca solo)."
+messages:
+  - role: user
+    content: "Avvia risoluzione conflitti: python scripts/conflict-resolver.py{{if .strategy}} --strategy '{{.strategy}}'{{end}}"
+
+---
+kind: prompts
 name: table_modular_insert
-description: "Format and insert new data into a modular table using the mandatory protocol."
+description: "Format and insert new data into a modular table. Adds automatic 'last_updated' timestamp to the Payload."
 messages:
   - role: user
     content: |
@@ -115,7 +126,7 @@ messages:
       2. **Context**: {{.context}}
       3. **Core Logic**: {{.logic}}
       4. **Constraints**: {{.constraints}}
-      5. **Payload**: {{.payload}}
+      5. **Payload**: Merge '{{.payload}}' with {"last_updated": "CURRENT_TIMESTAMP_ISO"}.
       
       Generate and execute the INSERT statement using the 'execute_sql' tool.
 arguments:
