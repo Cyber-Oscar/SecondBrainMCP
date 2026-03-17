@@ -342,15 +342,23 @@ arguments:
 ---
 kind: prompts
 name: ask_natural_language
-description: "Query the databases using natural language."
-messages:
-  - role: user
-    content: "Ask the 'brain' about '{{.query}}' using these tables: {{.tables}}."
+description: "Interroga il 'cervello' in linguaggio naturale. L'IA decide se attivare una sincronizzazione (brain_sync) per migliorare il contesto prima di rispondere."
 arguments:
   - name: query
-    description: "The question to ask the brain."
+    description: "La domanda da porre al sistema."
   - name: tables
-    description: "Comma-separated list of tables to involve (e.g., 'users,orders')."
+    description: "Opzionale: Tabelle specifiche (formato 'db:tabella, db2:tabella2')."
+messages:
+  - role: user
+    content: |
+      Obiettivo: Rispondere a "{{.query}}" usando i database disponibili.
+      
+      Protocollo Operativo (Decisione Autonoma):
+      1. **Valutazione Sincronizzazione**: Analizza se la domanda richiede collegamenti tra database diversi (es. dati incrociati o nuovi concetti). 
+         Se sì, decidi la granularità (include/exclude) e la soglia (threshold) ed esegui subito:
+         `python scripts/auto-linker.py --include ... --threshold ...`
+      2. **Recupero Dati**: Usa `python scripts/ask.py '{{.query}}' --tables '{{.tables}}'` (o identifica le tabelle tramite 'scan_context').
+      3. **Sintesi**: Fornisci la risposta finale basata sui dati reali trovati e sulle associazioni UMLS rilevate.
 
 ---
 kind: prompts
@@ -398,3 +406,18 @@ arguments:
     description: "Cosa cercare (es: 'tutte le fatture di Marzo')."
   - name: tag
     description: "Il tag da applicare ai singoli elementi trovati (es: 'pagato')."
+
+---
+kind: prompts
+name: brain_sync
+description: "Avvia l'Auto-Linker con granularità (include/exclude) per creare connessioni UMLS tra database specifici."
+arguments:
+  - name: include
+    description: "Opzionale: Database da includere (es. 'work,finance')."
+  - name: exclude
+    description: "Opzionale: Database da ignorare (es. 'test,junk')."
+  - name: threshold
+    description: "Opzionale: Soglia minima di qualità del match (0.1 - 1.0, default 0.3)."
+messages:
+  - role: user
+    content: "Esegui neurogenesi selettiva: python scripts/auto-linker.py{{if .include}} --include '{{.include}}'{{end}}{{if .exclude}} --exclude '{{.exclude}}'{{end}}{{if .threshold}} --threshold {{.threshold}}{{end}}"
