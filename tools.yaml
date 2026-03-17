@@ -363,6 +363,14 @@ messages:
 ---
 # --- Intelligence Prompts ---
 kind: prompts
+name: brain_status
+description: "Visualizza una dashboard di riepilogo dello stato del SecondBrain (database, record, associazioni, salute del sistema)."
+messages:
+  - role: user
+    content: "Genera il report di stato: python scripts/brain-status.py"
+
+---
+kind: prompts
 name: scan_context
 description: "Search across all databases to find the best tables for a given context."
 messages:
@@ -375,7 +383,7 @@ arguments:
 ---
 kind: prompts
 name: ask_natural_language
-description: "Interroga il 'cervello' in linguaggio naturale. L'IA decide se attivare una sincronizzazione (brain_sync) per migliorare il contesto prima di rispondere."
+description: "Interroga il 'cervello' in linguaggio naturale. L'IA decide se attivare una sincronizzazione e se mostrare la dashboard di stato prima di rispondere."
 arguments:
   - name: query
     description: "La domanda da porre al sistema."
@@ -386,12 +394,13 @@ messages:
     content: |
       Obiettivo: Rispondere a "{{.query}}" usando i database disponibili.
       
-      Protocollo Operativo (Decisione Autonoma):
-      1. **Valutazione Sincronizzazione**: Analizza se la domanda richiede collegamenti tra database diversi (es. dati incrociati o nuovi concetti). 
-         Se sì, decidi la granularità (include/exclude) e la soglia (threshold) ed esegui subito:
-         `python scripts/auto-linker.py --include ... --threshold ...`
-      2. **Recupero Dati**: Usa `python scripts/ask.py '{{.query}}' --tables '{{.tables}}'` (o identifica le tabelle tramite 'scan_context').
-      3. **Sintesi**: Fornisci la risposta finale basata sui dati reali trovati e sulle associazioni UMLS rilevate.
+      Protocollo Operativo (Consapevolezza Preventiva):
+      1. **Controllo Preferenze**: Verifica se mostrare lo stato (`python scripts/settings-manager.py get --key preferences.show_status_before_op`). 
+         Se il valore è 'True', esegui subito: `python scripts/brain-status.py`.
+      2. **Valutazione Sincronizzazione**: Analizza se la domanda richiede collegamenti tra database diversi. 
+         Se sì, decidi la granularità ed esegui: `python scripts/auto-linker.py --include ... --threshold ...`
+      3. **Recupero Dati**: Usa `python scripts/ask.py '{{.query}}' --tables '{{.tables}}'`.
+      4. **Sintesi**: Fornisci la risposta finale basata sui dati e sulle associazioni UMLS rilevate.
 
 ---
 kind: prompts

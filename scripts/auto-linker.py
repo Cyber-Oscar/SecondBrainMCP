@@ -50,7 +50,7 @@ def get_tables_with_schema(db_path):
             columns = [col[1] for col in cursor.fetchall()]
             if all(c in columns for c in REQUIRED_COLUMNS):
                 valid_tables.append(table)
-    except Exception as e:
+    except sqlite3.Error as e:
         print(f"Errore nella scansione di {db_path}: {e}")
     finally:
         conn.close()

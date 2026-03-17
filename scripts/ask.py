@@ -54,7 +54,7 @@ def get_links(db_name, uri_filter=None):
                 "argument": row["argument"],
                 "metadata": json.loads(row["metadata"])
             })
-    except:
+    except (sqlite3.Error, json.JSONDecodeError):
         pass
     finally:
         conn.close()

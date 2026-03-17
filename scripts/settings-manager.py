@@ -2,7 +2,8 @@ import json
 import os
 import argparse
 
-SETTINGS_FILE = os.path.join("configs", "settings.json")
+# Percorso relativo alla radice del progetto
+SETTINGS_FILE = os.path.join("configs", "brain_settings.json")
 
 DEFAULT_SETTINGS = {
     "paths": {
@@ -13,6 +14,7 @@ DEFAULT_SETTINGS = {
     },
     "preferences": {
         "auto_sync_before_ask": True,
+        "show_status_before_op": False,
         "default_threshold": 0.3,
         "backup_retention_days": 30
     }
@@ -25,8 +27,11 @@ def ensure_settings():
         with open(SETTINGS_FILE, "w") as f:
             json.dump(DEFAULT_SETTINGS, f, indent=4)
         return DEFAULT_SETTINGS
-    with open(SETTINGS_FILE, "r") as f:
-        return json.load(f)
+    try:
+        with open(SETTINGS_FILE, "r") as f:
+            return json.load(f)
+    except (json.JSONDecodeError, FileNotFoundError):
+        return DEFAULT_SETTINGS
 
 def save_settings(settings):
     with open(SETTINGS_FILE, "w") as f:
@@ -35,7 +40,7 @@ def save_settings(settings):
 def main():
     parser = argparse.ArgumentParser(description="Gestore delle impostazioni di SecondBrain.")
     parser.add_argument("action", choices=["get", "set", "list", "reset"], help="Azione da compiere.")
-    parser.add_argument("--key", help="La chiave dell'impostazione (es. 'paths.backups').")
+    parser.add_argument("--key", help="La chiave dell'impostazione (es. 'preferences.show_status_before_op').")
     parser.add_argument("--value", help="Il valore da impostare.")
     
     args = parser.parse_args()
@@ -48,7 +53,10 @@ def main():
         keys = args.key.split(".")
         val = settings
         for k in keys:
-            val = val.get(k, {})
+            if isinstance(val, dict):
+                val = val.get(k, {})
+            else:
+                val = {}
         print(val if val != {} else "Chiave non trovata.")
 
     elif args.action == "set" and args.key and args.value:
@@ -58,14 +66,19 @@ def main():
             target = target.setdefault(k, {})
         
         # Gestione tipi (bool, int, float)
-        if args.value.lower() == "true": val = True
-        elif args.value.lower() == "false": val = False
+        raw_val = args.value
+        if raw_val.lower() == "true":
+            val = True
+        elif raw_val.lower() == "false":
+            val = False
         else:
             try:
-                if "." in args.value: val = float(args.value)
-                else: val = int(args.value)
-            except:
-                val = args.value
+                if "." in raw_val:
+                    val = float(raw_val)
+                else:
+                    val = int(raw_val)
+            except ValueError:
+                val = raw_val
         
         target[keys[-1]] = val
         save_settings(settings)
