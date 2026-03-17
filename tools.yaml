@@ -321,11 +321,44 @@ messages:
 
 ---
 kind: prompts
-name: db_status_list
-description: "Elenca i database attualmente abilitati nel sistema e i loro tag."
+name: db_snapshot
+description: "Crea uno snapshot (backup temporizzato) di uno o tutti i database, inclusi i relativi database di collegamento UMLS."
+arguments:
+  - name: dbname
+    description: "Opzionale: Nome del database specifico da salvare (es. 'work')."
+  - name: all
+    description: "Opzionale: Impostare a true per salvare TUTTI i database."
 messages:
   - role: user
-    content: "Esegui questo comando per vedere lo stato dei database: pwsh scripts/db-status.ps1 -list"
+    content: "Esegui il backup: pwsh scripts/db-backup.ps1{{if .dbname}} -dbname '{{.dbname}}'{{end}}{{if .all}} -all{{end}} -action 'backup'"
+
+---
+kind: prompts
+name: db_restore
+description: "Ripristina un database a uno stato precedente (snapshot). Richiede il nome del database e il timestamp (snapshot_id)."
+arguments:
+  - name: dbname
+    description: "Nome del database da ripristinare."
+  - name: snapshot_id
+    description: "L'identificatore temporale dello snapshot (es. '20260317_103000')."
+messages:
+  - role: user
+    content: "1. Mostra i backup disponibili: pwsh scripts/db-backup.ps1 -action 'list'\n2. Chiedi conferma all'utente.\n3. Esegui il ripristino: pwsh scripts/db-backup.ps1 -dbname '{{.dbname}}' -snapshot_id '{{.snapshot_id}}' -action 'restore'"
+
+---
+kind: prompts
+name: brain_settings
+description: "Gestisce le impostazioni globali (percorsi, preferenze, soglie) dell'estensione SecondBrain."
+arguments:
+  - name: action
+    description: "Azione da compiere: 'list' (mostra tutto), 'get' (legge chiave), 'set' (cambia valore), 'reset' (torna a default)."
+  - name: key
+    description: "Opzionale: La chiave dell'impostazione (es. 'paths.backups')."
+  - name: value
+    description: "Opzionale: Il nuovo valore da assegnare."
+messages:
+  - role: user
+    content: "Esegui comando impostazioni: python scripts/settings-manager.py {{.action}}{{if .key}} --key '{{.key}}'{{end}}{{if .value}} --value '{{.value}}'{{end}}"
 
 ---
 # --- Intelligence Prompts ---
