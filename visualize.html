@@ -35,12 +35,28 @@
         async function init() {
             const res = await fetch(`${DATASETTE_URL}/lgbt_link/associations.json?_shape=array`);
             const links = await res.json();
+            const hubIds = new Set();
+            
             links.forEach(l => {
                 const src = l.concept.split(':');
                 const tgt = l.argument.split(':');
-                if(!nodes.get(l.concept)) nodes.add({id: l.concept, label: src.pop(), color: groupColors[src[0]] || '#9e9e9e'});
-                if(!nodes.get(l.argument)) nodes.add({id: l.argument, label: tgt.pop(), color: groupColors[tgt[0]] || '#9e9e9e'});
-                edges.add({from: l.concept, to: l.argument, label: JSON.parse(l.metadata).verb, color: '#888'});
+                const hubSrc = `hub:${src[0]}`;
+                const hubTgt = `hub:${tgt[0]}`;
+                hubIds.add(hubSrc); hubIds.add(hubTgt);
+                
+                if(!nodes.get(l.concept)) nodes.add({id: l.concept, label: src.pop(), hidden: true, group: src[0], color: groupColors[src[0]] || '#9e9e9e', font: { color: '#ffffff' }});
+                if(!nodes.get(l.argument)) nodes.add({id: l.argument, label: tgt.pop(), hidden: true, group: tgt[0], color: groupColors[tgt[0]] || '#9e9e9e', font: { color: '#ffffff' }});
+                edges.add({from: l.concept, to: l.argument, label: JSON.parse(l.metadata).verb, color: '#888', hidden: true});
+            });
+
+            hubIds.forEach(hid => {
+                const grp = hid.split(':')[1];
+                nodes.add({id: hid, label: grp.toUpperCase(), shape: 'circle', size: 40, color: groupColors[grp] || {background:'#333', border:'#00e5ff'}, font: { color: '#fff' }, isHub: true, group: grp});
+                nodes.forEach(n => {
+                    if(n.group === grp && n.id !== hid) {
+                        edges.add({from: hid, to: n.id, dashes: true, color: '#555', hidden: true});
+                    }
+                });
             });
 
             const network = new vis.Network(container, {nodes, edges}, {});
@@ -48,42 +64,42 @@
             network.on("click", async (p) => {
                 if(p.nodes.length > 0) {
                     const id = p.nodes[0];
+                    
+                    // Logica Hub
+                    if(id.startsWith('hub:')) {
+                        const grp = id.split(':')[1];
+                        const hubNode = nodes.get(id);
+                        const isExpanded = !hubNode.expanded;
+                        nodes.update({id: id, expanded: isExpanded});
+                        nodes.forEach(n => { if(n.group === grp && n.id !== id) nodes.update({id: n.id, hidden: !isExpanded}); });
+                        edges.forEach(e => { if(e.from === id || e.to.startsWith(grp+':')) edges.update({id: e.id, hidden: !isExpanded}); });
+                        network.fit({animation: true});
+                        return;
+                    }
+                    
+                    // Logica Ispezione (sempre eseguita per i nodi normali)
                     const parts = id.split(':');
                     if(parts.length < 3) return;
                     
                     const db = parts[0];
                     const table = parts[1];
                     const identity = parts.slice(2).join(':');
-                    
-                    // 1. Fetch Dati Nodo
-                    const url = `${DATASETTE_URL}/${db}.json?sql=SELECT+*+FROM+${table}+WHERE+identity+LIKE+?&${encodeURIComponent(identity + '%')}`;
+
+                    // Endpoint nativo Datasette (molto più robusto)
+                    const url = `${DATASETTE_URL}/${db}/${table}.json?_shape=array&identity__like=${encodeURIComponent(identity)}`;
+                    console.log("Fetching API (Native Table API):", url);
+
                     const res = await fetch(url);
                     const data = await res.json();
-                    
-                    // 2. Fetch Relazioni (Associazioni dal database _link.db)
-                    const linkDb = `${db}_link`;
-                    const linkUrl = `${DATASETTE_URL}/${linkDb}/associations.json?_shape=array&concept=${encodeURIComponent(id)}`;
-                    const resLinks = await fetch(linkUrl);
-                    const links = await resLinks.json();
 
-                    let html = '<h3>Dati Record</h3><table>';
-                    if(data.rows && data.rows.length > 0) {
-                        data.columns.forEach((c, i) => html += `<tr><th>${c}</th><td>${data.rows[0][i]}</td></tr>`);
+                    if(data && data.length > 0) {
+                        let html = '<h3>Dati Record</h3><table>';
+                        Object.keys(data[0]).forEach(c => html += `<tr><th>${c}</th><td>${data[0][c]}</td></tr>`);
+                        html += '</table>';
+                        document.getElementById('content').innerHTML = html;
+                        document.getElementById('title').innerText = identity;
+                        document.getElementById('inspector').style.display = 'block';
                     }
-                    html += '</table>';
-
-                    // 3. Aggiunta Sezione Relazioni
-                    if(links.length > 0) {
-                        html += '<h3>Connessioni</h3><ul>';
-                        links.forEach(l => {
-                            const meta = JSON.parse(l.metadata || '{}');
-                            html += `<li><b>${meta.verb || 'collegato a'}:</b> ${l.argument.split(':').pop()}</li>`;
-                        });
-                        html += '</ul>';
-                    }
-
-                    document.getElementById('content').innerHTML = html;
-                    document.getElementById('title').innerText = identity;
                 }
             });
         }
