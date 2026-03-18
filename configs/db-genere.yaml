@@ -1,0 +1,5 @@
+# --- Source Autogenerata per genere ---
+kind: sources
+name: genere
+type: sqlite
+database: "dbs/genere.db"

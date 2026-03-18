@@ -1,0 +1,5 @@
+# --- Source Autogenerata per notes ---
+kind: sources
+name: notes
+type: sqlite
+database: "dbs/notes.db"
