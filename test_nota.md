@@ -1,16 +1,20 @@
 ---
-context: tech:security:network
-constraints: Richiede TLS 1.3 o superiore.
-tags: [sicurezza, crittografia, web]
+tags: [sanremo, lgbt, storia]
+context: sanremo:storia
+constraints: Nessuna limitazione nota.
 ---
-# Protocollo HTTPS
 
-Il protocollo HTTPS (HyperText Transfer Protocol Secure) è l'estensione sicura dell'HTTP.
+# L'evoluzione di Sanremo Queer
 
-## Implementazione Standard
-```bash
-# Verifica certificato di un dominio
-openssl s_client -connect google.com:443
+Questa nota descrive l'impatto di [[Drusilla Foer]] e [[Achille Lauro]] sulla cultura di massa italiana. 
+
+Il festival ha subito una trasformazione radicale passando dalla provocazione degli [[Anni 80]] alla rappresentazione consapevole del 2022.
+
+```python
+# Core Logic: Meccanismo di Visibilità
+def sanremo_impact(artist):
+    if artist == "Drusilla":
+        return "Eleganza e Unicità"
+    elif artist == "Lauro":
+        return "Fluidità e Performance"
 ```
-
-Questa nota è strettamente correlata al concetto di [[Certificati-SSL]] e alla [[Crittografia-Asimmetrica]].
