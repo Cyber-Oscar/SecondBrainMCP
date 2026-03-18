@@ -55,6 +55,7 @@ arguments:
 ---
 # --- Table Management Prompts ---
 
+<<<<<<< HEAD
 kind: prompts
 name: brain_resolve
 description: "Analizza i database alla ricerca di record conflittuali (stessa Identity con dati diversi) e applica strategie di risoluzione."
@@ -66,6 +67,8 @@ messages:
     content: "Avvia risoluzione conflitti: python scripts/conflict-resolver.py{{if .strategy}} --strategy '{{.strategy}}'{{end}}"
 
 ---
+=======
+>>>>>>> feature/MarkDownToBrain
 kind: prompts
 name: table_modular_insert
 description: "Format and insert new data into a modular table. Adds automatic 'last_updated' timestamp to the Payload."
@@ -151,10 +154,30 @@ messages:
 # --- Intelligence Prompts ---
 
 kind: prompts
+<<<<<<< HEAD
 name: brain_status
 description: "Visualizza una dashboard di riepilogo dello stato del SecondBrain."
 messages:
   - role: user
+=======
+name: brain_import_md
+description: "Importa note Markdown nel SecondBrain, mappandole nel protocollo modulare ed estraendo i link [[Backlinks]]."
+arguments:
+  - name: path
+    description: "Percorso del file .md o della cartella da importare."
+  - name: db
+    description: "Opzionale: Nome del database di destinazione (default 'notes')."
+messages:
+  - role: user
+    content: "Avvia importazione Markdown: python scripts/md-to-brain.py '{{.path}}'{{if .db}} --db '{{.db}}'{{end}}"
+
+---
+kind: prompts
+name: brain_status
+description: "Visualizza una dashboard di riepilogo dello stato del SecondBrain."
+messages:
+  - role: user
+>>>>>>> feature/MarkDownToBrain
     content: "Genera il report di stato: python scripts/brain-status.py"
 
 ---
