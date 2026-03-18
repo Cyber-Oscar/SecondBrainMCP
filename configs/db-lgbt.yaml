@@ -1,0 +1,5 @@
+# --- Source Autogenerata per lgbt ---
+kind: sources
+name: lgbt
+type: sqlite
+database: "dbs/lgbt.db"
