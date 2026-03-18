@@ -7,7 +7,7 @@
     <style>
         body { margin: 0; background: #121212; display: flex; height: 100vh; overflow: hidden; font-family: sans-serif; }
         #graph { flex: 1; border-right: 2px solid #444; }
-        #inspector { width: 350px; background: #222; color: #fff; padding: 20px; overflow-y: auto; }
+        #inspector { width: 350px; background: #222; color: #fff; padding: 20px; overflow-y: auto; z-index: 100; }
         #nav-panel { position: absolute; top: 20px; left: 20px; z-index: 100; background: #333; padding: 15px; border-radius: 8px; color: white; }
         table { width: 100%; border-collapse: collapse; }
         td, th { padding: 8px; border: 1px solid #444; text-align: left; }
@@ -17,12 +17,7 @@
 <body>
     <div id="nav-panel">
         <button onclick="network.fit({animation: true})">Centra Grafo</button>
-        <div id="db-selector">
-            <label><input type="checkbox" checked onchange="toggleDb('lgbt', this.checked)"> LGBT</label><br>
-            <label><input type="checkbox" checked onchange="toggleDb('genere', this.checked)"> GENERE</label><br>
-            <label><input type="checkbox" checked onchange="toggleDb('notes', this.checked)"> NOTES</label><br>
-            <label><input type="checkbox" checked onchange="toggleDb('antropologia', this.checked)"> ANTROPOLOGIA</label>
-        </div>
+        <div id="db-selector"></div>
     </div>
     <div id="graph"></div>
     <div id="inspector">
@@ -33,9 +28,9 @@
     <script>
         const DATASETTE_URL = "http://localhost:8001";
         const container = document.getElementById('graph');
-        window.nodes = new vis.DataSet();
-        window.edges = new vis.DataSet();
-        window.network = null;
+        const nodes = new vis.DataSet();
+        const edges = new vis.DataSet();
+        let network;
         
         const groupColors = {
             lgbt: { background: '#ff4081', border: '#c60055' },
@@ -45,51 +40,127 @@
         };
 
         function toggleDb(dbName, isVisible) {
-            window.nodes.forEach(n => {
-                if(n.group === dbName) window.nodes.update({id: n.id, hidden: !isVisible});
+            nodes.forEach(n => {
+                if(n.group === dbName || n.id === `hub:${dbName}`) nodes.update({id: n.id, hidden: !isVisible});
             });
-            window.edges.forEach(e => {
-                if(e.from.startsWith(dbName+':') || e.to.startsWith(dbName+':')) window.edges.update({id: e.id, hidden: !isVisible});
+            edges.forEach(e => {
+                if(e.from.startsWith(dbName+':') || e.to.startsWith(dbName+':') || e.from === `hub:${dbName}`) edges.update({id: e.id, hidden: !isVisible});
             });
         }
 
-        async function init() {
-            const res = await fetch(`${DATASETTE_URL}/lgbt_link/associations.json?_shape=array`);
-            const links = await res.json();
+        async function showInspector(nodeId) {
+            const parts = nodeId.split(':');
+            if (parts.length < 3) return;
             
-            links.forEach(l => {
-                const src = l.concept.split(':');
-                const tgt = l.argument.split(':');
-                if(!window.nodes.get(l.concept)) window.nodes.add({id: l.concept, label: src.pop(), group: src[0], color: groupColors[src[0]] || '#9e9e9e', font: { color: '#ffffff' }});
-                if(!window.nodes.get(l.argument)) window.nodes.add({id: l.argument, label: tgt.pop(), group: tgt[0], color: groupColors[tgt[0]] || '#9e9e9e', font: { color: '#ffffff' }});
-                window.edges.add({from: l.concept, to: l.argument, label: JSON.parse(l.metadata).verb, color: '#888'});
-            });
+            const db = parts[0];
+            const table = parts[1];
+            const identity = parts.slice(2).join(':');
 
-            window.network = new vis.Network(container, {nodes: window.nodes, edges: window.edges}, {});
+            // Endpoint nativo Datasette per filtrare per colonna
+            // Esempio: http://localhost:8001/lgbt/SANREMO_EVENTI_LGBT.json?_shape=array&identity__like=Achille Lauro%
+            const url = `${DATASETTE_URL}/${db}/${table}.json?_shape=array&identity__like=${encodeURIComponent(identity + '%')}`;
+            console.log("Inspector Fetching URL:", url);
+            
+            try {
+                const response = await fetch(url);
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                const data = await response.json();
+                
+                const content = document.getElementById('content');
+                if(data && data.length > 0) {
+                    let html = '<h3>Dati Record</h3><table>';
+                    Object.keys(data[0]).forEach(col => html += `<tr><th>${col}</th><td>${data[0][col]}</td></tr>`);
+                    html += '</table>';
+                    content.innerHTML = html;
+                } else {
+                    content.innerHTML = "Nessun record trovato per: " + identity;
+                    console.warn("Nessun record trovato per:", identity);
+                }
+                document.getElementById('title').innerText = identity;
+                document.getElementById('inspector').style.display = 'block';
+            } catch (e) {
+                console.error("Errore nel fetch dell'inspector:", e);
+                document.getElementById('content').innerHTML = "Errore nel caricamento dati. Controlla console.";
+                document.getElementById('title').innerText = "Errore";
+                document.getElementById('inspector').style.display = 'block';
+            }
+        }
 
-            window.network.on("click", async (p) => {
+        async function init() {
+            // Carica dati link e crea nodi/archi iniziali
+            const linkDBs = ['lgbt_link', 'genere_link', 'notes_link', 'antropologia_link'];
+            for(const db of linkDBs) {
+                try {
+                    const res = await fetch(`${DATASETTE_URL}/${db}/associations.json?_shape=array`);
+                    const links = await res.json();
+                    links.forEach(l => {
+                        const src = l.concept.split(':');
+                        const tgt = l.argument.split(':');
+                        const hubSrc = `hub:${src[0]}`;
+                        const hubTgt = `hub:${tgt[0]}`;
+                        
+                        // Aggiungi Hub se non esiste
+                        if(!nodes.get(hubSrc)) nodes.add({id: hubSrc, label: src[0].toUpperCase(), group: src[0], shape: 'circle', size: 40, color: groupColors[src[0]] || '#333', font: { color: '#fff' }, isHub: true, expanded: false});
+                        if(!nodes.get(hubTgt)) nodes.add({id: hubTgt, label: tgt[0].toUpperCase(), group: tgt[0], shape: 'circle', size: 40, color: groupColors[tgt[0]] || '#333', font: { color: '#fff' }, isHub: true, expanded: false});
+                        
+                        // Nodi Figli (nascosti inizialmente)
+                        if(!nodes.get(l.concept)) nodes.add({id: l.concept, label: src.pop(), hidden: true, group: src[0], color: groupColors[src[0]] || '#9e9e9e', font: { color: '#ffffff' }});
+                        if(!nodes.get(l.argument)) nodes.add({id: l.argument, label: tgt.pop(), hidden: true, group: tgt[0], color: groupColors[tgt[0]] || '#9e9e9e', font: { color: '#ffffff' }});
+                        
+                        // Archi (nascosti inizialmente)
+                        edges.add({from: hubSrc, to: l.concept, dashes: true, color: '#555', hidden: true});
+                        edges.add({from: hubTgt, to: l.argument, dashes: true, color: '#555', hidden: true});
+                        edges.add({from: l.concept, to: l.argument, label: JSON.parse(l.metadata).verb, color: '#888', hidden: true});
+                    });
+                } catch(e) { console.warn("Skip DB:", db, e); }
+            }
+
+            network = new vis.Network(container, {nodes, edges}, {});
+
+            network.on("click", async (p) => {
                 if(p.nodes.length > 0) {
                     const id = p.nodes[0];
+                    // Logica Hub
+                    if(id.startsWith('hub:')) {
+                        const grp = id.split(':')[1];
+                        const hubNode = nodes.get(id);
+                        const isExpanded = !hubNode.expanded;
+                        nodes.update({id: id, expanded: isExpanded});
+                        
+                        nodes.forEach(n => { if(n.group === grp && n.id !== id) nodes.update({id: n.id, hidden: !isExpanded}); });
+                        edges.forEach(e => { if(e.from === id || e.from.startsWith(grp+':') || e.to.startsWith(grp+':')) edges.update({id: e.id, hidden: !isExpanded}); });
+                        network.fit({animation: true});
+                        return;
+                    }
+                    
+                    // Logica Ispezione (per nodi figli)
                     const parts = id.split(':');
                     if(parts.length < 3) return;
                     
                     const db = parts[0], table = parts[1], identity = parts.slice(2).join(':');
-                    
-                    // Chiamata API semplificata
                     const url = `${DATASETTE_URL}/${db}/${table}.json?_shape=array&identity=${encodeURIComponent(identity)}`;
-                    console.log("Fetching Inspector:", url);
+                    console.log("Fetching Inspector Data:", url);
                     
-                    const res = await fetch(url);
-                    const data = await res.json();
-                    
-                    if(data && data.length > 0) {
-                        let html = '<h3>Dati Record</h3><table>';
-                        Object.keys(data[0]).forEach(c => html += `<tr><th>${c}</th><td>${data[0][c]}</td></tr>`);
-                        html += '</table>';
-                        document.getElementById('content').innerHTML = html;
-                        document.getElementById('title').innerText = identity;
-                    } else {
-                        document.getElementById('content').innerText = "Nessun record trovato (identity: " + identity + ")";
+                    try {
+                        const res = await fetch(url);
+                        if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+                        const data = await res.json();
+                        
+                        if(data && data.length > 0) {
+                            let html = '<h3>Dati Record</h3><table>';
+                            Object.keys(data[0]).forEach(col => html += `<tr><th>${col}</th><td>${data[0][col]}</td></tr>`);
+                            html += '</table>';
+                            document.getElementById('content').innerHTML = html;
+                            document.getElementById('title').innerText = identity;
+                        } else {
+                            document.getElementById('content').innerHTML = "Nessun record trovato per: " + identity;
+                        }
+                        document.getElementById('inspector').style.display = 'block';
+                    } catch (e) {
+                        console.error("Errore fetch Inspector:", e);
+                        document.getElementById('content').innerHTML = "Errore nel caricamento dati. Controlla console.";
+                        document.getElementById('title').innerText = "Errore";
+                        document.getElementById('inspector').style.display = 'block';
                     }
                 }
             });
