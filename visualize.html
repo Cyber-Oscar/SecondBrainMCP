@@ -6,18 +6,71 @@
     <title>SecondBrain Neural View (UMLS)</title>
     <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js" integrity="sha384-m/pqkSdIs50f1nWlv062s9HmCAygFne+xY7uot2M8ZVijdcC+c/n97dFCfAZnKwO" crossorigin="anonymous"></script>
     <style type="text/css">
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background: #121212; color: #e0e0e0; overflow: hidden; }
-        #mynetwork { width: 100vw; height: 100vh; background-color: #121212; }
-        #header { position: absolute; top: 10px; left: 10px; z-index: 100; background: rgba(30, 30, 30, 0.8); padding: 10px; border-radius: 8px; border: 1px solid #333; }
-        #nav-panel { position: absolute; top: 10px; right: 10px; z-index: 100; background: rgba(30, 30, 30, 0.8); padding: 10px; border-radius: 8px; border: 1px solid #333; }
-        h1 { margin: 0; font-size: 18px; color: #00e5ff; }
-        p { margin: 5px 0 0; font-size: 12px; color: #aaa; }
+        :root {
+            --bg-color: #121212;
+            --text-color: #e0e0e0;
+            --accent-color: #00e5ff;
+            --panel-bg: rgba(30, 30, 30, 0.8);
+            --border-color: #333;
+            --node-text: #ffffff;
+            --edge-color: #444;
+        }
+
+        .light-mode {
+            --bg-color: #f5f5f5;
+            --text-color: #212121;
+            --accent-color: #007bff;
+            --panel-bg: rgba(255, 255, 255, 0.9);
+            --border-color: #ccc;
+            --node-text: #000000;
+            --edge-color: #999;
+        }
+
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            margin: 0; 
+            background: var(--bg-color); 
+            color: var(--text-color); 
+            overflow: hidden; 
+            transition: background 0.3s, color 0.3s;
+        }
+
+        #mynetwork { width: 100vw; height: 100vh; background-color: var(--bg-color); }
+        
+        #header { 
+            position: absolute; top: 10px; left: 10px; z-index: 100; 
+            background: var(--panel-bg); padding: 10px; border-radius: 8px; 
+            border: 1px solid var(--border-color); 
+        }
+
+        #nav-panel { 
+            position: absolute; top: 10px; right: 10px; z-index: 100; 
+            background: var(--panel-bg); padding: 10px; border-radius: 8px; 
+            border: 1px solid var(--border-color); 
+            display: flex; gap: 10px;
+        }
+
+        h1 { margin: 0; font-size: 18px; color: var(--accent-color); }
+        p { margin: 5px 0 0; font-size: 12px; color: var(--text-color); opacity: 0.7; }
         .controls { margin-top: 10px; }
-        button { background: #00e5ff; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-weight: bold; }
-        #details { position: absolute; bottom: 10px; right: 10px; z-index: 100; background: rgba(30, 30, 30, 0.9); padding: 15px; border-radius: 8px; border: 1px solid #333; max-width: 300px; display: none; }
+        
+        button { 
+            background: var(--accent-color); color: white; border: none; 
+            padding: 5px 10px; border-radius: 4px; cursor: pointer; font-weight: bold; 
+        }
+
+        .theme-toggle {
+            background: transparent; border: 1px solid var(--accent-color); color: var(--accent-color);
+        }
+
+        #details { 
+            position: absolute; bottom: 10px; right: 10px; z-index: 100; 
+            background: var(--panel-bg); padding: 15px; border-radius: 8px; 
+            border: 1px solid var(--border-color); max-width: 300px; display: none; 
+        }
     </style>
 </head>
-<body>
+<body class="dark-mode">
 
 <div id="header">
     <h1>SecondBrain Neural View</h1>
@@ -28,11 +81,12 @@
 </div>
 
 <div id="nav-panel">
+    <button class="theme-toggle" onclick="toggleTheme()" id="themeBtn">🌙 Night Mode</button>
     <button onclick="network.fit({animation: true})">Centra Grafo</button>
 </div>
 
 <div id="details">
-    <h3 id="det-title" style="margin-top:0; color:#00e5ff;"></h3>
+    <h3 id="det-title" style="margin-top:0; color:var(--accent-color);"></h3>
     <p id="det-content" style="font-size:14px; line-height:1.4;"></p>
 </div>
 
@@ -41,17 +95,53 @@
 <script type="text/javascript">
     const DATASETTE_URL = "http://localhost:8001";
     let network = null;
+    let currentTheme = 'dark';
+
+    function toggleTheme() {
+        const body = document.body;
+        const btn = document.getElementById('themeBtn');
+        if (body.classList.contains('light-mode')) {
+            body.classList.remove('light-mode');
+            btn.innerText = "🌙 Night Mode";
+            currentTheme = 'dark';
+        } else {
+            body.classList.add('light-mode');
+            btn.innerText = "☀️ Light Mode";
+            currentTheme = 'light';
+        }
+        localStorage.setItem('theme', currentTheme);
+        if (network) updateNetworkOptions();
+    }
+
+    // Carica preferenza salvata
+    if (localStorage.getItem('theme') === 'light') {
+        document.body.classList.add('light-mode');
+        document.getElementById('themeBtn').innerText = "☀️ Light Mode";
+        currentTheme = 'light';
+    }
+
+    function updateNetworkOptions() {
+        const isLight = currentTheme === 'light';
+        const options = {
+            nodes: {
+                font: { color: isLight ? '#000000' : '#ffffff' },
+                color: {
+                    highlight: { border: isLight ? '#007bff' : '#00e5ff' }
+                }
+            },
+            edges: {
+                color: { color: isLight ? '#999999' : '#444444', opacity: 0.3 }
+            }
+        };
+        network.setOptions(options);
+    }
 
     async function fetchData(dbName) {
         try {
-            // Tentativo con diverse forme di endpoint Datasette
             const url = `${DATASETTE_URL}/${dbName}/associations.json?_shape=array`;
-            console.log(`Fetching: ${url}`);
             const response = await fetch(url);
             if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-            const data = await response.json();
-            console.log(`Ricevuti ${data.length} record da ${dbName}`);
-            return data;
+            return await response.json();
         } catch (e) {
             console.warn(`Errore caricamento ${dbName}:`, e.message);
             return [];
@@ -73,18 +163,14 @@
                 data.forEach(link => {
                     const sourceParts = link.concept.split(':');
                     const targetParts = link.argument.split(':');
-                    
                     const sourceId = link.concept;
                     const targetId = link.argument;
-                    
                     const sourceLabel = sourceParts[sourceParts.length - 1];
                     const targetLabel = targetParts[targetParts.length - 1];
 
-                    // Identifica i gruppi (database)
                     groups.add(sourceParts[0]);
                     groups.add(targetParts[0]);
 
-                    // Aggiungi i nodi dati (nascosti inizialmente)
                     if (!nodes.find(n => n.id === sourceId)) {
                         nodes.push({ id: sourceId, label: sourceLabel, group: sourceParts[0], hidden: true, isData: true });
                     }
@@ -92,20 +178,17 @@
                         nodes.push({ id: targetId, label: targetLabel, group: targetParts[0], hidden: true, isData: true });
                     }
 
-                    // Relazione semantica reale
                     const metadata = JSON.parse(link.metadata || "{}");
                     edges.push({
                         from: sourceId,
                         to: targetId,
                         label: metadata.verb || "relates_to",
-                        arrows: 'to',
-                        color: { color: '#444', opacity: 0.3 }
+                        arrows: 'to'
                     });
                 });
             } catch (e) { console.warn(`DB ${db} non disponibile.`); }
         }
 
-        // Crea i nodi HUB (le ancore del database)
         groups.forEach(groupName => {
             const hubId = `hub:${groupName}`;
             nodes.push({
@@ -115,18 +198,15 @@
                 isHub: true,
                 expanded: false,
                 size: 40,
-                font: { size: 20, color: '#ffffff' },
-                shape: 'circle',
-                color: { background: '#333', border: '#00e5ff' }
+                font: { size: 20 },
+                shape: 'circle'
             });
 
-            // Connetti ogni nodo del gruppo al suo HUB
             nodes.forEach(n => {
                 if (n.group === groupName && n.isData) {
                     edges.push({
                         from: hubId,
                         to: n.id,
-                        color: { color: '#00e5ff', opacity: 0.2 },
                         dashes: true,
                         isHubLink: true
                     });
@@ -139,19 +219,21 @@
         const visEdges = new vis.DataSet(edges);
         const visData = { nodes: visNodes, edges: visEdges };
         
+        const isLight = currentTheme === 'light';
         const options = {
             nodes: {
                 shape: 'dot',
                 size: 15,
-                font: { color: '#ffffff', size: 12 },
+                font: { color: isLight ? '#000000' : '#ffffff', size: 12 },
                 borderWidth: 1,
-                shadow: false,
                 color: {
                     border: '#444',
                     background: '#666',
-                    highlight: { border: '#00e5ff', background: '#333' },
-                    hover: { border: '#00e5ff', background: '#333' }
+                    highlight: { border: isLight ? '#007bff' : '#00e5ff', background: '#333' }
                 }
+            },
+            edges: {
+                color: { color: isLight ? '#999999' : '#444444', opacity: 0.3 }
             },
             interaction: { hover: true, selectConnectedEdges: false },
             physics: {
@@ -174,11 +256,8 @@
                 const nodeId = params.nodes[0];
                 const node = visNodes.get(nodeId);
 
-                // Se clicco su un HUB, toggle Espansione
                 if (node.isHub) {
                     const newState = !node.expanded;
-                    
-                    // Cambia stato Hub: se espanso (true), diventa pallino (size 10), se contratto (false), torna Hub grande
                     visNodes.update({
                         id: nodeId,
                         expanded: newState,
@@ -187,7 +266,6 @@
                         borderWidth: newState ? 1 : 3
                     });
 
-                    // Mostra/Nascondi i nodi figli
                     const groupNodes = visNodes.get({
                         filter: (n) => n.group === node.group && n.isData
                     });
@@ -195,7 +273,6 @@
                         visNodes.update({ id: gn.id, hidden: !newState });
                     });
                 } else {
-                    // Dettagli nodo
                     const detailsDiv = document.getElementById('details');
                     document.getElementById('det-title').innerText = node.label || node.id;
                     document.getElementById('det-content').innerText = "URI: " + node.id + "\n\nClicca sulla bolla centrale del gruppo per gestire l'espansione.";
@@ -205,7 +282,6 @@
         });
     }
 
-    // Caricamento iniziale
     window.onload = loadData;
 </script>
 
