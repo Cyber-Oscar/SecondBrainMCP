@@ -49,6 +49,7 @@ Each database represents a specific area of interest (e.g., "Personal", "Work", 
 
 ## Running the Server
 
+### 1. MCP Toolbox (Backend & UI)
 To start the MCP Toolbox server and expose these capabilities to your environment:
 
 ```powershell
@@ -56,6 +57,24 @@ To start the MCP Toolbox server and expose these capabilities to your environmen
 ```
 
 This will launch the UI on `http://127.0.0.1:5000/` and start the MCP listener.
+
+### 2. Datasette (Data Engine)
+To serve the databases for the graphical interface (Neural View):
+
+```powershell
+datasette dbs/ --port 8001 --cors
+```
+
+This starts the data engine on `http://127.0.0.1:8001/` with CORS enabled.
+
+### 3. Neural View (Frontend Server)
+To serve the graphical interface correctly without browser security issues:
+
+```powershell
+python -m http.server 8000
+```
+
+Access the relationship graph at `http://localhost:8000/visualize.html`.
 
 ## Development Conventions
 

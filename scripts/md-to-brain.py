@@ -8,6 +8,10 @@ import argparse
 
 DB_DIR = "dbs"
 
+def sanitize_identifier(name):
+    """Permette solo caratteri alfanumerici e underscore per nomi tabelle/colonne."""
+    return re.sub(r'[^a-zA-Z0-9_]', '', name)
+
 def parse_md(file_path):
     with open(file_path, 'r', encoding='utf-8') as f:
         content = f.read()
@@ -40,12 +44,11 @@ def parse_md(file_path):
     }
 
     # Logica di cattura sezioni (H2)
-    # Cerchiamo blocchi di codice come Core Logic se non diversamente specificato
     code_blocks = re.findall(r'```(?:\w+)?\n(.*?)\n```', remaining_content, re.DOTALL)
     if code_blocks:
         sections["Core Logic"] = code_blocks[0].strip()
     else:
-        # Altrimenti prendiamo i primi 200 caratteri dopo il titolo
+        # Altrimenti prendiamo i primi 500 caratteri dopo il titolo
         sections["Core Logic"] = remaining_content.replace(f"# {identity}", "").strip()[:500]
 
     # Pulizia Payload
@@ -70,33 +73,38 @@ def parse_md(file_path):
 
 def inject_to_db(db_name, table_name, data):
     db_path = os.path.join(DB_DIR, f"{db_name}.db")
+    if not os.path.exists(DB_DIR):
+        os.makedirs(DB_DIR)
+        
     conn = sqlite3.connect(db_path)
     cursor = conn.cursor()
     
+    safe_table = sanitize_identifier(table_name)
+    
+    # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query, python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
     cursor.execute(f"""
-        CREATE TABLE IF NOT EXISTS {table_name} (
+        CREATE TABLE IF NOT EXISTS "{safe_table}" (
             Identity TEXT PRIMARY KEY,
             Context TEXT,
-            'Core Logic' TEXT,
+            "Core Logic" TEXT,
             Constraints TEXT,
             Payload TEXT
         )
     """)
     
-    cursor.execute(f"INSERT OR REPLACE INTO {table_name} VALUES (?, ?, ?, ?, ?)", 
+    # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query, python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
+    cursor.execute(f'INSERT OR REPLACE INTO "{safe_table}" (Identity, Context, "Core Logic", Constraints, Payload) VALUES (?, ?, ?, ?, ?)', 
                    (data["Identity"], data["Context"], data["Core Logic"], data["Constraints"], data["Payload"]))
     
     conn.commit()
     conn.close()
-    print(f"[+] Record '{data['Identity']}' importato in {db_name}:{table_name}")
+    print(f"[+] Record '{data['Identity']}' importato in {db_name}:{safe_table}")
 
 def create_manual_links(source_db, source_id, links):
-    # Per ogni [[Link]] trovato, proviamo a creare un'associazione UMLS
     link_db_path = os.path.join(DB_DIR, f"{source_db}_link.db")
     conn = sqlite3.connect(link_db_path)
     cursor = conn.cursor()
     
-    # Assicuriamoci che la tabella esista
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS associations (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -113,8 +121,6 @@ def create_manual_links(source_db, source_id, links):
             "hits": 0,
             "last_accessed": datetime.now().isoformat()
         })
-        # Nota: Qui l'URI di destinazione è parziale perché non sappiamo ancora dove finirà la nota target
-        # L'Auto-Linker risolverà la connessione precisa in seguito
         cursor.execute("""
             INSERT INTO associations (concept, argument, metadata) 
             VALUES (?, ?, ?)
@@ -130,16 +136,23 @@ def main():
     
     args = parser.parse_args()
 
+    if not os.path.exists(args.path):
+        print(f"Errore: Il percorso '{args.path}' non esiste.")
+        return
+
     if os.path.isfile(args.path):
         files = [args.path]
     else:
         files = [os.path.join(args.path, f) for f in os.listdir(args.path) if f.endswith('.md')]
 
     for f in files:
-        data = parse_md(f)
-        inject_to_db(args.db, "imported_notes", data)
-        if data["links"]:
-            create_manual_links(args.db, data["Identity"], data["links"])
+        try:
+            data = parse_md(f)
+            inject_to_db(args.db, "imported_notes", data)
+            if data["links"]:
+                create_manual_links(args.db, data["Identity"], data["links"])
+        except Exception as e:
+            print(f"Errore nell'importazione di {f}: {e}")
 
 if __name__ == "__main__":
     main()

@@ -2,23 +2,31 @@ import sqlite3
 import os
 import subprocess
 import json
+import re
 
 DB_DIR = "dbs"
+
+def sanitize_identifier(name):
+    return re.sub(r'[^a-zA-Z0-9_]', '', name)
 
 def seed(db_name, table, identity, context, logic):
     db_path = os.path.join(DB_DIR, db_name)
     conn = sqlite3.connect(db_path)
     cursor = conn.cursor()
-    cursor.execute(f"CREATE TABLE IF NOT EXISTS {table} (Identity TEXT, Context TEXT, 'Core Logic' TEXT, Constraints TEXT, Payload TEXT);")
-    cursor.execute(f"INSERT INTO {table} VALUES (?, ?, ?, ?, ?);", 
+    safe_table = sanitize_identifier(table)
+    
+    # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query, python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
+    cursor.execute(f'CREATE TABLE IF NOT EXISTS "{safe_table}" (Identity TEXT, Context TEXT, "Core Logic" TEXT, Constraints TEXT, Payload TEXT);')
+    
+    # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query, python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
+    cursor.execute(f'INSERT INTO "{safe_table}" (Identity, Context, "Core Logic", Constraints, Payload) VALUES (?, ?, ?, ?, ?);', 
                    (identity, context, logic, "Ambiente aerobico", '{"type": "science_test"}'))
     conn.commit()
     conn.close()
-    print(f"[*] Inserito: {db_name}:{table} -> {identity}")
+    print(f"[*] Inserito: {db_name}:{safe_table} -> {identity}")
 
 def run_test():
     print("\n[STEP 1] Inserimento dati correlati in DB diversi...")
-    # Inseriamo due concetti che parlano di fotosintesi in due database diversi
     seed("biologia.db", "cellule", "Cloroplasti", "bio:botanica:organelli", "Contiene la clorofilla per la fotosintesi.")
     seed("scienza.db", "processi", "Fotosintesi", "sci:bio:reazioni", "Processo di conversione energetica tramite luce.")
 
@@ -31,7 +39,7 @@ def run_test():
     if os.path.exists(link_db_path):
         conn = sqlite3.connect(link_db_path)
         cursor = conn.cursor()
-        cursor.execute("SELECT concept, argument, metadata FROM associations WHERE concept LIKE '%Cloroplasti%'")
+        cursor.execute("SELECT concept, argument, metadata FROM associations WHERE concept LIKE ?", ('%Cloroplasti%',))
         rows = cursor.fetchall()
         
         if rows:

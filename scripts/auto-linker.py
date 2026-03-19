@@ -2,6 +2,7 @@ import sqlite3
 import os
 import json
 import argparse
+import re
 from datetime import datetime
 from itertools import combinations
 
@@ -10,8 +11,14 @@ DB_DIR = "dbs"
 LINK_SUFFIX = "_link.db"
 REQUIRED_COLUMNS = ["Identity", "Context", "Core Logic", "Constraints", "Payload"]
 
+def sanitize_identifier(name):
+    """Permette solo caratteri alfanumerici e underscore per nomi tabelle/colonne."""
+    return re.sub(r'[^a-zA-Z0-9_]', '', name)
+
 def get_databases(include=None, exclude=None):
     """Ritorna la lista dei database validi con filtri di inclusione/esclusione."""
+    if not os.path.exists(DB_DIR):
+        return []
     dbs = [f for f in os.listdir(DB_DIR) if f.endswith(".db") and not f.endswith(LINK_SUFFIX) and f != "master_brain.db"]
     
     # Pulizia nomi (rimozione .db per il confronto)
@@ -46,7 +53,9 @@ def get_tables_with_schema(db_path):
         tables = [t[0] for t in cursor.fetchall()]
         
         for table in tables:
-            cursor.execute(f"PRAGMA table_info('{table}');")
+            safe_table = sanitize_identifier(table)
+            # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query, python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
+            cursor.execute(f"PRAGMA table_info('{safe_table}');")
             columns = [col[1] for col in cursor.fetchall()]
             if all(c in columns for c in REQUIRED_COLUMNS):
                 valid_tables.append(table)
@@ -77,7 +86,9 @@ def fetch_all_records(include=None, exclude=None):
         
         for table in tables:
             try:
-                cursor.execute(f"SELECT rowid, * FROM '{table}'")
+                safe_table = sanitize_identifier(table)
+                # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query, python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
+                cursor.execute(f'SELECT rowid, * FROM "{safe_table}"')
                 rows = cursor.fetchall()
                 for row in rows:
                     record = {

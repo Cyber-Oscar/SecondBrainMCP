@@ -1,17 +1,29 @@
 import sqlite3
 import os
+import re
 
 DB_DIR = "dbs"
 
+def sanitize_identifier(name):
+    return re.sub(r'[^a-zA-Z0-9_]', '', name)
+
 def seed_db(db_name, table_name, record):
     db_path = os.path.join(DB_DIR, db_name)
+    if not os.path.exists(DB_DIR):
+        os.makedirs(DB_DIR)
+        
     conn = sqlite3.connect(db_path)
     cursor = conn.cursor()
-    cursor.execute(f"CREATE TABLE IF NOT EXISTS {table_name} (Identity TEXT, Context TEXT, 'Core Logic' TEXT, Constraints TEXT, Payload TEXT);")
-    cursor.execute(f"INSERT INTO {table_name} VALUES (?, ?, ?, ?, ?);", record)
+    safe_table = sanitize_identifier(table_name)
+    
+    # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query, python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
+    cursor.execute(f'CREATE TABLE IF NOT EXISTS "{safe_table}" (Identity TEXT, Context TEXT, "Core Logic" TEXT, Constraints TEXT, Payload TEXT);')
+    
+    # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query, python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
+    cursor.execute(f'INSERT INTO "{safe_table}" (Identity, Context, "Core Logic", Constraints, Payload) VALUES (?, ?, ?, ?, ?);', record)
     conn.commit()
     conn.close()
-    print(f"Record inserito in {db_name}:{table_name}")
+    print(f"Record inserito in {db_name}:{safe_table}")
 
 # Record 1: Guida SQL per MCP
 seed_db("mcp_toolbox.db", "docs", (

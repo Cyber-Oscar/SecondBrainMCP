@@ -1,9 +1,14 @@
 import sqlite3
 import os
 import json
+import re
 from datetime import datetime
 
 DBS_DIR = "dbs"
+
+def sanitize_identifier(name):
+    """Permette solo caratteri alfanumerici e underscore per nomi tabelle/colonne."""
+    return re.sub(r'[^a-zA-Z0-9_]', '', name)
 
 def parse_uri(uri):
     # Formato standard UMLS: db_name:table_name:identity
@@ -23,8 +28,11 @@ def check_record_exists(db_name, table_name, identity):
     try:
         conn = sqlite3.connect(db_path)
         cursor = conn.cursor()
-        # Uso dei parametri per evitare SQL injection e gestire apostrofi
-        query = f"SELECT 1 FROM {table_name} WHERE identity = ? LIMIT 1"
+        
+        safe_table = sanitize_identifier(table_name)
+        
+        query = f'SELECT 1 FROM "{safe_table}" WHERE identity = ? LIMIT 1'
+        # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query, python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
         cursor.execute(query, (identity,))
         exists = cursor.fetchone() is not None
         conn.close()

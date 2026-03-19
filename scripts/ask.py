@@ -2,8 +2,13 @@ import sqlite3
 import os
 import json
 import argparse
+import re
 
 DB_DIR = "dbs"
+
+def sanitize_identifier(name):
+    """Permette solo caratteri alfanumerici e underscore per nomi tabelle/colonne."""
+    return re.sub(r'[^a-zA-Z0-9_]', '', name)
 
 def query_table(db_name, table_name, query_filter=None):
     db_path = os.path.join(DB_DIR, f"{db_name}.db")
@@ -14,13 +19,15 @@ def query_table(db_name, table_name, query_filter=None):
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
     
+    # Sanitizzazione rigorosa del nome tabella
+    safe_table = sanitize_identifier(table_name)
+    
     results = []
     try:
-        sql = f"SELECT * FROM '{table_name}'"
-        if query_filter:
-            sql += f" WHERE {query_filter}"
-        sql += " LIMIT 10"
+        # Costruiamo la query con l'identificatore pulito
+        sql = f'SELECT * FROM "{safe_table}" LIMIT 10'
         
+        # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query, python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
         cursor.execute(sql)
         rows = cursor.fetchall()
         for row in rows:
@@ -42,11 +49,15 @@ def get_links(db_name, uri_filter=None):
     
     links = []
     try:
-        sql = "SELECT * FROM associations"
         if uri_filter:
-            sql += f" WHERE concept LIKE '%{uri_filter}%' OR argument LIKE '%{uri_filter}%'"
-        
-        cursor.execute(sql)
+            # Parametrizzazione corretta dei valori (non identificatori)
+            sql = "SELECT * FROM associations WHERE concept LIKE ? OR argument LIKE ?"
+            params = (f"%{uri_filter}%", f"%{uri_filter}%")
+            cursor.execute(sql, params)
+        else:
+            sql = "SELECT * FROM associations"
+            cursor.execute(sql)
+            
         rows = cursor.fetchall()
         for row in rows:
             links.append({
@@ -54,7 +65,7 @@ def get_links(db_name, uri_filter=None):
                 "argument": row["argument"],
                 "metadata": json.loads(row["metadata"])
             })
-    except (sqlite3.Error, json.JSONDecodeError):
+    except (sqlite3.Error, json.JSONDecodeError, KeyError):
         pass
     finally:
         conn.close()
@@ -77,15 +88,18 @@ def main():
         table_list = [t.strip() for t in args.tables.split(",")]
         for t_entry in table_list:
             if ":" in t_entry:
-                db_name, table_name = t_entry.split(":")
-                data = query_table(db_name, table_name)
-                links = get_links(db_name, t_entry)
-                
-                output["results"].append({
-                    "source": t_entry,
-                    "data": data
-                })
-                output["relevant_links"].extend(links)
+                try:
+                    db_name, table_name = t_entry.split(":")
+                    data = query_table(db_name, table_name)
+                    links = get_links(db_name, t_entry)
+                    
+                    output["results"].append({
+                        "source": t_entry,
+                        "data": data
+                    })
+                    output["relevant_links"].extend(links)
+                except ValueError:
+                    continue
 
     print(json.dumps(output, indent=2))
 
