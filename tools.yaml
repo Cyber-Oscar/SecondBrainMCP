@@ -11,6 +11,12 @@ type: sqlite
 database: "dbs/master_brain.db"
 
 ---
+kind: sources
+name: governance
+type: sqlite
+database: "dbs/governance.db"
+
+---
 # --- Native SQL Tools (Inside Database) ---
 kind: tools
 name: execute_sql
