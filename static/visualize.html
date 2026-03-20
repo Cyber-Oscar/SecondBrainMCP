@@ -86,7 +86,7 @@
 <div id="mynetwork"></div>
 
 <script type="text/javascript">
-    const DATASETTE_URL = "http://localhost:8001";
+    const DATASETTE_URL = window.location.origin;
     let network = null;
     let modeValue = 1; // 0 = Light, 1 = Dark (Default)
 
@@ -186,7 +186,20 @@
 
     async function loadData() {
         console.log("Inizio caricamento dati neurale...");
-        const linkDBs = ['lgbt_link', 'genere_link', 'notes_link', 'mani_pulite_link'];
+        
+        // --- Dinamicamente scopre i database che finiscono con _link ---
+        let linkDBs = [];
+        try {
+            const dbResponse = await fetch(`${DATASETTE_URL}/-/databases.json`);
+            const dbs = await dbResponse.json();
+            linkDBs = dbs.filter(db => db.name.endsWith('_link')).map(db => db.name);
+            console.log("Database link rilevati:", linkDBs);
+        } catch (e) {
+            console.error("Errore nel recupero dei database:", e);
+            // Fallback se fallisce la fetch dinamica
+            linkDBs = ['lgbt_link', 'genere_link', 'notes_link', 'mani_pulite_link'];
+        }
+
         const nodes = [];
         const edges = [];
         const groups = new Set();
