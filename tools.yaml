@@ -217,6 +217,40 @@ messages:
     content: "Avvia risoluzione conflitti: python scripts/conflict-resolver.py --strategy latest"
 
 ---
+# --- Visualization Prompts ---
+
+kind: prompts
+name: brain_viz_start
+description: "Avvia il server Datasette per servire i database sulla porta 8001 (Neural View Engine)."
+messages:
+  - role: user
+    content: "Esegui comando per avviare il server dati: datasette dbs/ --port 8001 --cors"
+
+---
+kind: prompts
+name: brain_viz_stop
+description: "Arresta il server Datasette terminando il processo sulla porta 8001."
+messages:
+  - role: user
+    content: "Esegui comando per fermare il server dati: pwsh -Command \"Get-NetTCPConnection -LocalPort 8001 -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess | Stop-Process -Force\""
+
+---
+kind: prompts
+name: brain_ui_start
+description: "Avvia il server HTTP per la Neural View (Frontend) sulla porta 8000."
+messages:
+  - role: user
+    content: "Esegui comando per avviare l'interfaccia: python -m http.server 8000"
+
+---
+kind: prompts
+name: brain_ui_stop
+description: "Arresta il server HTTP della Neural View."
+messages:
+  - role: user
+    content: "Esegui comando per fermare l'interfaccia: pwsh -Command \"Get-NetTCPConnection -LocalPort 8000 -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess | Stop-Process -Force\""
+
+---
 kind: prompts
 name: ask_natural_language
 description: "Interroga il 'cervello' in linguaggio naturale con consapevolezza di stato."

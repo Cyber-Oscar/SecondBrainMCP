@@ -7,35 +7,24 @@
     <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js" integrity="sha384-m/pqkSdIs50f1nWlv062s9HmCAygFne+xY7uot2M8ZVijdcC+c/n97dFCfAZnKwO" crossorigin="anonymous"></script>
     <style type="text/css">
         :root {
+            /* Default Base Variables (saranno sovrascritte da JS) */
             --bg-color: #121212;
             --text-color: #e0e0e0;
-            --accent-color: #00e5ff;
             --panel-bg: rgba(30, 30, 30, 0.8);
             --border-color: #333;
-            --node-text: #ffffff;
-            --edge-color: #444;
-        }
-
-        .light-mode {
-            --bg-color: #f5f5f5;
-            --text-color: #212121;
-            --accent-color: #007bff;
-            --panel-bg: rgba(255, 255, 255, 0.9);
-            --border-color: #ccc;
-            --node-text: #000000;
-            --edge-color: #999;
+            --accent-color: #00e5ff;
         }
 
         body { 
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
             margin: 0; 
-            background: var(--bg-color); 
+            background-color: var(--bg-color); 
             color: var(--text-color); 
             overflow: hidden; 
-            transition: background 0.3s, color 0.3s;
+            transition: background-color 0.3s, color 0.3s;
         }
 
-        #mynetwork { width: 100vw; height: 100vh; background-color: var(--bg-color); }
+        #mynetwork { width: 100vw; height: 100vh; background-color: var(--bg-color); transition: background-color 0.3s; }
         
         #header { 
             position: absolute; top: 10px; left: 10px; z-index: 100; 
@@ -47,20 +36,23 @@
             position: absolute; top: 10px; right: 10px; z-index: 100; 
             background: var(--panel-bg); padding: 10px; border-radius: 8px; 
             border: 1px solid var(--border-color); 
-            display: flex; gap: 10px;
+            display: flex; gap: 5px;
         }
 
         h1 { margin: 0; font-size: 18px; color: var(--accent-color); }
-        p { margin: 5px 0 0; font-size: 12px; color: var(--text-color); opacity: 0.7; }
+        p { margin: 5px 0 0; font-size: 12px; opacity: 0.8; }
         .controls { margin-top: 10px; }
         
         button { 
-            background: var(--accent-color); color: white; border: none; 
+            background: #333; color: white; border: 1px solid #555; 
             padding: 5px 10px; border-radius: 4px; cursor: pointer; font-weight: bold; 
         }
-
-        .theme-toggle {
-            background: transparent; border: 1px solid var(--accent-color); color: var(--accent-color);
+        button:hover { background-color: #444; }
+        
+        button.active-mode {
+            background-color: var(--accent-color);
+            color: #000;
+            border-color: var(--accent-color);
         }
 
         #details { 
@@ -70,19 +62,20 @@
         }
     </style>
 </head>
-<body class="dark-mode">
+<body>
 
 <div id="header">
     <h1>SecondBrain Neural View</h1>
     <p>Visualizzazione Grafica Relazioni UMLS</p>
     <div class="controls">
-        <button onclick="loadData()">Aggiorna Grafo</button>
+        <button onclick="loadData()" style="background: var(--accent-color); color:black;">🔄 Aggiorna</button>
     </div>
 </div>
 
 <div id="nav-panel">
-    <button class="theme-toggle" onclick="toggleTheme()" id="themeBtn">🌙 Night Mode</button>
-    <button onclick="network.fit({animation: true})">Centra Grafo</button>
+    <button onclick="setMode(0)" id="btn-light">☀️ Light (0)</button>
+    <button onclick="setMode(1)" id="btn-dark">🌙 Night (1)</button>
+    <button onclick="network.fit({animation: true})">🎯 Centra</button>
 </div>
 
 <div id="details">
@@ -95,45 +88,88 @@
 <script type="text/javascript">
     const DATASETTE_URL = "http://localhost:8001";
     let network = null;
-    let currentTheme = 'dark';
+    let modeValue = 1; // 0 = Light, 1 = Dark (Default)
 
-    function toggleTheme() {
-        const body = document.body;
-        const btn = document.getElementById('themeBtn');
-        if (body.classList.contains('light-mode')) {
-            body.classList.remove('light-mode');
-            btn.innerText = "🌙 Night Mode";
-            currentTheme = 'dark';
+    function setMode(value) {
+        modeValue = value;
+        const root = document.documentElement;
+        const btnLight = document.getElementById('btn-light');
+        const btnDark = document.getElementById('btn-dark');
+
+        if (modeValue === 0) {
+            // --- MODALITÀ 0: LIGHT ---
+            // Sfondo bianco, testo nero, cerchi ben visibili
+            root.style.setProperty('--bg-color', '#ffffff');
+            root.style.setProperty('--text-color', '#000000');
+            root.style.setProperty('--panel-bg', 'rgba(240, 240, 240, 0.9)');
+            root.style.setProperty('--border-color', '#cccccc');
+            root.style.setProperty('--accent-color', '#007bff'); // Blu per contrasto su bianco
+            
+            btnLight.classList.add('active-mode');
+            btnDark.classList.remove('active-mode');
         } else {
-            body.classList.add('light-mode');
-            btn.innerText = "☀️ Light Mode";
-            currentTheme = 'light';
+            // --- MODALITÀ 1: NIGHT ---
+            // Sfondo nero, grafo colorato per contrasto, testo bianco
+            root.style.setProperty('--bg-color', '#121212');
+            root.style.setProperty('--text-color', '#e0e0e0');
+            root.style.setProperty('--panel-bg', 'rgba(30, 30, 30, 0.8)');
+            root.style.setProperty('--border-color', '#333333');
+            root.style.setProperty('--accent-color', '#00e5ff'); // Ciano neon per contrasto su nero
+            
+            btnDark.classList.add('active-mode');
+            btnLight.classList.remove('active-mode');
         }
-        localStorage.setItem('theme', currentTheme);
-        if (network) updateNetworkOptions();
+
+        // Aggiorna il grafo se esiste
+        if (network) updateNetworkColors();
+        
+        // Salva preferenza
+        localStorage.setItem('viewMode', modeValue);
     }
 
-    // Carica preferenza salvata
-    if (localStorage.getItem('theme') === 'light') {
-        document.body.classList.add('light-mode');
-        document.getElementById('themeBtn').innerText = "☀️ Light Mode";
-        currentTheme = 'light';
-    }
-
-    function updateNetworkOptions() {
-        const isLight = currentTheme === 'light';
+    function updateNetworkColors() {
+        if (!network) return;
+        
+        const isLight = (modeValue === 0);
+        
         const options = {
             nodes: {
-                font: { color: isLight ? '#000000' : '#ffffff' },
+                font: { 
+                    color: isLight ? '#000000' : '#ffffff',
+                    strokeWidth: isLight ? 0 : 3, // Outline scuro in night mode per leggibilità testo
+                    strokeColor: '#000000'
+                },
+                borderWidth: 2,
                 color: {
-                    highlight: { border: isLight ? '#007bff' : '#00e5ff' }
+                    border: isLight ? '#333333' : '#ffffff', // Bordo scuro su chiaro, bianco su scuro
+                    background: isLight ? '#eaeaea' : '#444444',
+                    highlight: {
+                        border: isLight ? '#007bff' : '#00e5ff',
+                        background: isLight ? '#d0d0d0' : '#222222'
+                    }
                 }
             },
             edges: {
-                color: { color: isLight ? '#999999' : '#444444', opacity: 0.3 }
+                color: { 
+                    color: isLight ? '#666666' : '#aaaaaa', 
+                    opacity: 0.6 
+                },
+                font: {
+                    color: isLight ? '#000000' : '#ffffff',
+                    strokeWidth: 2,
+                    strokeColor: isLight ? '#ffffff' : '#000000'
+                }
             }
         };
         network.setOptions(options);
+    }
+
+    // Inizializzazione Tema
+    const savedMode = localStorage.getItem('viewMode');
+    if (savedMode !== null) {
+        setMode(parseInt(savedMode));
+    } else {
+        setMode(1); // Default Night
     }
 
     async function fetchData(dbName) {
