@@ -1,0 +1,41 @@
+{% extends "default:base.html" %}
+
+{% block extra_head %}
+{{ super() }}
+<style>
+.graph-btn {
+    background-color: #00e5ff !important;
+    color: #000 !important;
+    padding: 4px 12px !important;
+    border-radius: 6px;
+    font-weight: bold;
+    margin-left: 15px;
+    text-decoration: none;
+    font-size: 0.8em;
+    border: 1px solid #00c2d8;
+    vertical-align: middle;
+}
+.graph-btn:hover {
+    background-color: #00c2d8 !important;
+}
+</style>
+{% endblock %}
+
+{% block nav %}
+{{ super() }}
+<a href="/static/visualize.html" class="graph-btn" id="neural-graph-link">🧠 Neural Graph</a>
+<script>
+(function() {
+    const path = window.location.pathname;
+    const segments = path.split('/').filter(p => p);
+    if (segments.length > 0 && segments[0] !== 'static' && segments[0] !== 'login' && segments[0] !== 'logout') {
+        const dbName = segments[0];
+        const link = document.getElementById('neural-graph-link');
+        if (link) {
+            link.href = `/static/visualize.html?db=${dbName}`;
+            link.innerText = `🧠 Graph (${dbName})`;
+        }
+    }
+})();
+</script>
+{% endblock %}

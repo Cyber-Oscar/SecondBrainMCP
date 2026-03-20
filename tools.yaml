@@ -11,6 +11,12 @@ type: sqlite
 database: "dbs/master_brain.db"
 
 ---
+kind: sources
+name: governance
+type: sqlite
+database: "dbs/governance.db"
+
+---
 # --- Native SQL Tools (Inside Database) ---
 kind: tools
 name: execute_sql
@@ -215,6 +221,24 @@ description: "Risolve i conflitti tra database basandosi sui timestamp."
 messages:
   - role: user
     content: "Avvia risoluzione conflitti: python scripts/conflict-resolver.py --strategy latest"
+
+---
+# --- Visualization Prompts ---
+
+kind: prompts
+name: brain_viz_start
+description: "Avvia i servizi della Neural View (Datasette e UI Server) e apre il browser."
+messages:
+  - role: user
+    content: "Avvia visualizzazione: pwsh scripts/viz-manager.ps1 -action start"
+
+---
+kind: prompts
+name: brain_viz_stop
+description: "Arresta tutti i servizi della Neural View (porta 8000 e 8001)."
+messages:
+  - role: user
+    content: "Ferma visualizzazione: pwsh scripts/viz-manager.ps1 -action stop"
 
 ---
 kind: prompts
