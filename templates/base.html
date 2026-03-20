@@ -23,5 +23,19 @@
 
 {% block nav %}
 {{ super() }}
-<a href="/static/visualize.html" class="graph-btn">🧠 Neural Graph</a>
+<a href="/static/visualize.html" class="graph-btn" id="neural-graph-link">🧠 Neural Graph</a>
+<script>
+(function() {
+    const path = window.location.pathname;
+    const segments = path.split('/').filter(p => p);
+    if (segments.length > 0 && segments[0] !== 'static' && segments[0] !== 'login' && segments[0] !== 'logout') {
+        const dbName = segments[0];
+        const link = document.getElementById('neural-graph-link');
+        if (link) {
+            link.href = `/static/visualize.html?db=${dbName}`;
+            link.innerText = `🧠 Graph (${dbName})`;
+        }
+    }
+})();
+</script>
 {% endblock %}

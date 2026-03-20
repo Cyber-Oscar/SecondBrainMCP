@@ -75,6 +75,7 @@
 <div id="nav-panel">
     <button onclick="setMode(0)" id="btn-light">☀️ Light (0)</button>
     <button onclick="setMode(1)" id="btn-dark">🌙 Night (1)</button>
+    <button onclick="toggleSolitary()" id="btn-solitary" style="background: #444;">🐺 Solitari: OFF</button>
     <button onclick="network.fit({animation: true})">🎯 Centra</button>
 </div>
 
@@ -89,6 +90,9 @@
     const DATASETTE_URL = window.location.origin;
     let network = null;
     let modeValue = 1; // 0 = Light, 1 = Dark (Default)
+    let showSolitary = false;
+    let visNodes = null;
+    let visEdges = null;
 
     function setMode(value) {
         modeValue = value;
@@ -98,214 +102,178 @@
 
         if (modeValue === 0) {
             // --- MODALITÀ 0: LIGHT ---
-            // Sfondo bianco, testo nero, cerchi ben visibili
             root.style.setProperty('--bg-color', '#ffffff');
             root.style.setProperty('--text-color', '#000000');
             root.style.setProperty('--panel-bg', 'rgba(240, 240, 240, 0.9)');
             root.style.setProperty('--border-color', '#cccccc');
-            root.style.setProperty('--accent-color', '#007bff'); // Blu per contrasto su bianco
+            root.style.setProperty('--accent-color', '#007bff');
             
             btnLight.classList.add('active-mode');
             btnDark.classList.remove('active-mode');
         } else {
             // --- MODALITÀ 1: NIGHT ---
-            // Sfondo nero, grafo colorato per contrasto, testo bianco
             root.style.setProperty('--bg-color', '#121212');
             root.style.setProperty('--text-color', '#e0e0e0');
             root.style.setProperty('--panel-bg', 'rgba(30, 30, 30, 0.8)');
             root.style.setProperty('--border-color', '#333333');
-            root.style.setProperty('--accent-color', '#00e5ff'); // Ciano neon per contrasto su nero
+            root.style.setProperty('--accent-color', '#00e5ff');
             
             btnDark.classList.add('active-mode');
             btnLight.classList.remove('active-mode');
         }
 
-        // Aggiorna il grafo se esiste
         if (network) updateNetworkColors();
-        
-        // Salva preferenza
         localStorage.setItem('viewMode', modeValue);
+    }
+
+    function toggleSolitary() {
+        showSolitary = !showSolitary;
+        const btn = document.getElementById('btn-solitary');
+        btn.innerText = showSolitary ? "🐺 Solitari: ON" : "🐺 Solitari: OFF";
+        btn.style.background = showSolitary ? "var(--accent-color)" : "#444";
+        btn.style.color = showSolitary ? "#000" : "#fff";
+        
+        // Aggiorna visibilità nodi solitari
+        const solitaryNodes = visNodes.get({
+            filter: (n) => n.isSolitary === true
+        });
+        
+        solitaryNodes.forEach(n => {
+            visNodes.update({ id: n.id, hidden: !showSolitary });
+        });
     }
 
     function updateNetworkColors() {
         if (!network) return;
-        
         const isLight = (modeValue === 0);
-        
         const options = {
             nodes: {
-                font: { 
-                    color: isLight ? '#000000' : '#ffffff',
-                    strokeWidth: isLight ? 0 : 3, // Outline scuro in night mode per leggibilità testo
-                    strokeColor: '#000000'
-                },
+                font: { color: isLight ? '#000000' : '#ffffff', strokeWidth: isLight ? 0 : 3, strokeColor: '#000000' },
                 borderWidth: 2,
                 color: {
-                    border: isLight ? '#333333' : '#ffffff', // Bordo scuro su chiaro, bianco su scuro
+                    border: isLight ? '#333333' : '#ffffff',
                     background: isLight ? '#eaeaea' : '#444444',
-                    highlight: {
-                        border: isLight ? '#007bff' : '#00e5ff',
-                        background: isLight ? '#d0d0d0' : '#222222'
-                    }
+                    highlight: { border: isLight ? '#007bff' : '#00e5ff', background: isLight ? '#d0d0d0' : '#222222' }
                 }
             },
             edges: {
-                color: { 
-                    color: isLight ? '#666666' : '#aaaaaa', 
-                    opacity: 0.6 
-                },
-                font: {
-                    color: isLight ? '#000000' : '#ffffff',
-                    strokeWidth: 2,
-                    strokeColor: isLight ? '#ffffff' : '#000000'
-                }
+                color: { color: isLight ? '#666666' : '#aaaaaa', opacity: 0.6 },
+                font: { color: isLight ? '#000000' : '#ffffff', strokeWidth: 2, strokeColor: isLight ? '#ffffff' : '#000000' }
             }
         };
         network.setOptions(options);
     }
 
-    // Inizializzazione Tema
-    const savedMode = localStorage.getItem('viewMode');
-    if (savedMode !== null) {
-        setMode(parseInt(savedMode));
-    } else {
-        setMode(1); // Default Night
-    }
-
-    async function fetchData(dbName) {
+    async function fetchData(dbName, tableName = "associations") {
         try {
-            const url = `${DATASETTE_URL}/${dbName}/associations.json?_shape=array`;
+            const url = `${DATASETTE_URL}/${dbName}/${tableName}.json?_shape=array`;
             const response = await fetch(url);
             if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
             return await response.json();
         } catch (e) {
-            console.warn(`Errore caricamento ${dbName}:`, e.message);
+            console.warn(`Errore caricamento ${dbName}/${tableName}:`, e.message);
             return [];
         }
     }
 
     async function loadData() {
         console.log("Inizio caricamento dati neurale...");
-        
-        // --- Dinamicamente scopre i database che finiscono con _link ---
-        let linkDBs = [];
-        try {
-            const dbResponse = await fetch(`${DATASETTE_URL}/-/databases.json`);
-            const dbs = await dbResponse.json();
-            linkDBs = dbs.filter(db => db.name.endsWith('_link')).map(db => db.name);
-            console.log("Database link rilevati:", linkDBs);
-        } catch (e) {
-            console.error("Errore nel recupero dei database:", e);
-            // Fallback se fallisce la fetch dinamica
-            linkDBs = ['lgbt_link', 'genere_link', 'notes_link', 'mani_pulite_link'];
-        }
-
+        const urlParams = new URLSearchParams(window.location.search);
+        const specificDB = urlParams.get('db');
         const nodes = [];
         const edges = [];
         const groups = new Set();
 
-        for (const db of linkDBs) {
+        // 1. Carica Associazioni (UMLS)
+        let linkDBs = [];
+        if (specificDB) {
+            linkDBs = [specificDB.endsWith('_link') ? specificDB : `${specificDB}_link`];
+            document.querySelector('h1').innerText = `SecondBrain Neural View: ${specificDB.toUpperCase()}`;
+        } else {
             try {
-                const data = await fetchData(db);
-                if (!data || data.length === 0) continue;
-                
-                data.forEach(link => {
-                    const sourceParts = link.concept.split(':');
-                    const targetParts = link.argument.split(':');
-                    const sourceId = link.concept;
-                    const targetId = link.argument;
-                    const sourceLabel = sourceParts[sourceParts.length - 1];
-                    const targetLabel = targetParts[targetParts.length - 1];
-
-                    groups.add(sourceParts[0]);
-                    groups.add(targetParts[0]);
-
-                    if (!nodes.find(n => n.id === sourceId)) {
-                        nodes.push({ id: sourceId, label: sourceLabel, group: sourceParts[0], hidden: true, isData: true });
-                    }
-                    if (!nodes.find(n => n.id === targetId)) {
-                        nodes.push({ id: targetId, label: targetLabel, group: targetParts[0], hidden: true, isData: true });
-                    }
-
-                    const metadata = JSON.parse(link.metadata || "{}");
-                    edges.push({
-                        from: sourceId,
-                        to: targetId,
-                        label: metadata.verb || "relates_to",
-                        arrows: 'to'
-                    });
-                });
-            } catch (e) { console.warn(`DB ${db} non disponibile.`); }
+                const dbResponse = await fetch(`${DATASETTE_URL}/-/databases.json`);
+                const dbs = await dbResponse.json();
+                linkDBs = dbs.filter(db => db.name.endsWith('_link')).map(db => db.name);
+            } catch (e) { linkDBs = ['lgbt_link', 'genere_link']; }
         }
 
-        groups.forEach(groupName => {
-            const hubId = `hub:${groupName}`;
-            nodes.push({
-                id: hubId,
-                label: groupName.toUpperCase(),
-                group: groupName,
-                isHub: true,
-                expanded: false,
-                size: 40,
-                font: { size: 20 },
-                shape: 'circle'
-            });
+        for (const db of linkDBs) {
+            const data = await fetchData(db);
+            data.forEach(link => {
+                const sourceId = link.concept;
+                const targetId = link.argument;
+                const sParts = sourceId.split(':');
+                const tParts = targetId.split(':');
+                
+                groups.add(sParts[0]);
+                groups.add(tParts[0]);
 
-            nodes.forEach(n => {
-                if (n.group === groupName && n.isData) {
-                    edges.push({
-                        from: hubId,
-                        to: n.id,
-                        dashes: true,
-                        isHubLink: true
+                if (!nodes.find(n => n.id === sourceId)) {
+                    nodes.push({ id: sourceId, label: sParts[sParts.length-1], group: sParts[0], isData: true, hidden: false });
+                }
+                if (!nodes.find(n => n.id === targetId)) {
+                    nodes.push({ id: targetId, label: tParts[tParts.length-1], group: tParts[0], isData: true, hidden: false });
+                }
+                edges.push({ from: sourceId, to: targetId, label: JSON.parse(link.metadata || "{}").verb || "relates_to", arrows: 'to' });
+            });
+        }
+
+        // 2. Carica Nodi Solitari (se siamo in un DB specifico)
+        if (specificDB) {
+            try {
+                const dbInfoResp = await fetch(`${DATASETTE_URL}/${specificDB}.json`);
+                const dbInfo = await dbInfoResp.json();
+                const tables = dbInfo.tables.filter(t => !t.name.startsWith('_') && !t.name.startsWith('sqlite_'));
+                
+                for (const table of tables) {
+                    const records = await fetchData(specificDB, table.name);
+                    records.forEach(rec => {
+                        const recId = `${specificDB}:${table.name}:${rec.Identity || rec.identity || rec.id}`;
+                        if (!nodes.find(n => n.id === recId)) {
+                            nodes.push({ 
+                                id: recId, 
+                                label: rec.Identity || rec.identity || "Unnamed", 
+                                group: specificDB, 
+                                isData: true, 
+                                isSolitary: true, 
+                                hidden: true,
+                                color: { background: '#888', border: '#555' },
+                                shape: 'dot',
+                                size: 10
+                            });
+                        }
                     });
                 }
+            } catch (e) { console.error("Errore caricamento solitari:", e); }
+        }
+
+        // 3. Crea Hub
+        groups.forEach(groupName => {
+            const hubId = `hub:${groupName}`;
+            nodes.push({ id: hubId, label: groupName.toUpperCase(), group: groupName, isHub: true, expanded: true, size: 40, font: { size: 20 }, shape: 'circle' });
+            nodes.filter(n => n.group === groupName && n.isData).forEach(n => {
+                edges.push({ from: hubId, to: n.id, dashes: true, color: { opacity: 0.2 } });
             });
         });
 
         const container = document.getElementById('mynetwork');
-        const visNodes = new vis.DataSet(nodes);
-        const visEdges = new vis.DataSet(edges);
-        const visData = { nodes: visNodes, edges: visEdges };
+        visNodes = new vis.DataSet(nodes);
+        visEdges = new vis.DataSet(edges);
         
-        const isLight = currentTheme === 'light';
+        const isLight = (modeValue === 0);
         const options = {
-            nodes: {
-                shape: 'dot',
-                size: 15,
-                font: { color: isLight ? '#000000' : '#ffffff', size: 12 },
-                borderWidth: 1,
-                color: {
-                    border: '#444',
-                    background: '#666',
-                    highlight: { border: isLight ? '#007bff' : '#00e5ff', background: '#333' }
-                }
-            },
-            edges: {
-                color: { color: isLight ? '#999999' : '#444444', opacity: 0.3 }
-            },
-            interaction: { hover: true, selectConnectedEdges: false },
-            physics: {
-                forceAtlas2Based: { gravitationalConstant: -150, centralGravity: 0.01, springLength: 100, springConstant: 0.08 },
-                solver: 'forceAtlas2Based',
-                stabilization: { iterations: 100 }
-            },
-            groups: {
-                lgbt: { color: { background: '#ff4081', border: '#c60055' } },
-                genere: { color: { background: '#7c4dff', border: '#3f1dcb' } },
-                notes: { color: { background: '#4caf50', border: '#087f23' } },
-                mani_pulite: { color: { background: '#ff9800', border: '#c66900' } }
-            }
+            nodes: { shape: 'dot', size: 15, font: { color: isLight ? '#000000' : '#ffffff', size: 12 } },
+            physics: { forceAtlas2Based: { gravitationalConstant: -150, centralGravity: 0.01, springLength: 100 }, solver: 'forceAtlas2Based' }
         };
-
-        network = new vis.Network(container, visData, options);
-
+        network = new vis.Network(container, { nodes: visNodes, edges: visEdges }, options);
+        
         network.on("click", function (params) {
             if (params.nodes.length > 0) {
                 const nodeId = params.nodes[0];
                 const node = visNodes.get(nodeId);
 
                 if (node.isHub) {
+                    // --- LOGICA DI ESPANSIONE/CONTRAZIONE ---
                     const newState = !node.expanded;
                     visNodes.update({
                         id: nodeId,
@@ -315,23 +283,30 @@
                         borderWidth: newState ? 1 : 3
                     });
 
+                    // Nasconde/Mostra i nodi del gruppo
                     const groupNodes = visNodes.get({
                         filter: (n) => n.group === node.group && n.isData
                     });
+                    
                     groupNodes.forEach(gn => {
-                        visNodes.update({ id: gn.id, hidden: !newState });
+                        // Se è un nodo solitario, rispetta anche lo stato del tasto 🐺
+                        if (gn.isSolitary) {
+                            visNodes.update({ id: gn.id, hidden: !newState || !showSolitary });
+                        } else {
+                            visNodes.update({ id: gn.id, hidden: !newState });
+                        }
                     });
                 } else {
-                    const detailsDiv = document.getElementById('details');
-                    document.getElementById('det-title').innerText = node.label || node.id;
+                    // --- MOSTRA DETTAGLI ---
+                    document.getElementById('det-title').innerText = node.label;
                     document.getElementById('det-content').innerText = "URI: " + node.id + "\n\nClicca sulla bolla centrale del gruppo per gestire l'espansione.";
-                    detailsDiv.style.display = 'block';
+                    document.getElementById('details').style.display = 'block';
                 }
             }
         });
     }
 
-    window.onload = loadData;
+    window.onload = () => { setMode(modeValue); loadData(); };
 </script>
 
 </body>

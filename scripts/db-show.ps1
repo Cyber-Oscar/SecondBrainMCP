@@ -6,8 +6,8 @@ if ([string]::IsNullOrWhiteSpace($db_path) -or [string]::IsNullOrWhiteSpace($tab
 }
 
 # Basic path traversal prevention for db_path
-if ($db_path.Contains("..") -or $db_path.Contains("/") -or $db_path.Contains("\")) {
-    Write-Error "Errore: Il percorso del database contiene caratteri non validi."
+if ($db_path.Contains("..")) {
+    Write-Error "Errore: Il percorso del database contiene caratteri non validi (tentativo di traversal)."
     exit 1
 }
 
