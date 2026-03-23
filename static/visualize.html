@@ -376,6 +376,9 @@
                     document.getElementById('det-content').innerText = "URI: " + node.id + "\n\nClicca sulla bolla centrale del gruppo per gestire l'espansione.";
                     document.getElementById('details').style.display = 'block';
                 }
+            } else {
+                // Click on empty space: Hide details panel
+                document.getElementById('details').style.display = 'none';
             }
         });
     }
