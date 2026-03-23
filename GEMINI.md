@@ -19,12 +19,44 @@ Each database represents a specific area of interest (e.g., "Personal", "Work", 
   - **Sources**: Database connections (e.g., `my-sqlite-db` pointing to `dbs/testdb.db`).
   - **Tools**: Direct SQL-based actions (e.g., `list_table`, `db_tables`).
   - **Prompts**: Command-line wrappers that guide the agent to execute specific scripts.
-- `scripts/`: Contains the logic for the tools and prompts.
-- `dbs/`: Directory containing the `.db` SQLite files.
+- `configs/`: Contains various configuration files, including:
+  - `10-tools-sql.yaml`
+  - `20-prompts-tables.yaml`
+  - `30-prompts-db.yaml`
+  - `40-prompts-intel.yaml`
+  - `brain_settings.json`
+  - `db-antropologia.yaml`
+  - `db-genere.yaml`
+  - `db-governance.yaml`
+  - `db-lgbt.yaml`
+  - `db-mani_pulite.yaml`
+  - `db-mcp_toolbox.yaml`
+  - `settings.json`
+  - `sources.yaml`
+  - `.gemini/settings.json`
+- `dbs/`: Directory containing the `.db` SQLite files. Notable databases include:
+  - `antropologia.db`, `antropologia_link.db`
+  - `biologia.db`, `biologia_link.db`
+  - `genere.db`, `genere_link.db`
+  - `governance.db`, `governance_link.db`
+  - `lgbt.db`, `lgbt_link.db`
+  - `mani_pulite.db`, `mani_pulite_link.db`
+  - `master_brain.db`
+  - `mcp_toolbox.db`, `mcp_toolbox_link.db`
+  - `notes.db`, `notes_link.db`
+  - `pippo.db`, `pippo_link.db`
+  - `scienza.db`, `scienza_link.db`
+  - `semantic_vectors.db`
+  - `workdb.db`, `workdb_link.db`
+- `scripts/`: Contains the logic for the tools and prompts, including:
+  - Python scripts: `ask.py`, `audit-schema.py`, `auto-linker.py`, `brain-status.py`, `conflict-resolver.py`, `full-test.py`, `item-tag-manager.py`, `md-to-brain.py`, `scan.py`, `seed-test-data.py`, `semantic-engine.py`, `settings-manager.py`, `test-conflict.py`, `uml-garbage-collector.py`, `viz-manager.py`.
+  - PowerShell scripts: `bridge-commit.ps1`, `bridge-discovery.ps1`, `db-backup.ps1`, `db-create.ps1`, `db-delete.ps1`, `db-encryption-setup.ps1`, `db-lock-manager.ps1`, `db-optimize.ps1`, `db-refresh.ps1`, `db-registry-manager.ps1`, `db-rename.ps1`, `db-show.ps1`, `db-status.ps1`, `db-tag-manager.ps1`, `db-update.ps1`, `sync-extension.ps1`, `table-create.ps1`, `table-delete.ps1`, `table-link-create.ps1`, `table-remove.ps1`, `table-rename.ps1`, `table-update.ps1`.
 
 ---
 
 ## Usage & Operations
+
+The project provides a set of scripts in the `scripts/` directory for managing databases, tables, and performing AI-driven queries.
 
 ### Database Management
 

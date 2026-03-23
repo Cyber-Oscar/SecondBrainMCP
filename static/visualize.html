@@ -37,6 +37,7 @@
             background: var(--panel-bg); padding: 10px; border-radius: 8px; 
             border: 1px solid var(--border-color); 
             display: flex; gap: 5px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
         }
 
         h1 { margin: 0; font-size: 18px; color: var(--accent-color); }
@@ -60,6 +61,16 @@
             background: var(--panel-bg); padding: 15px; border-radius: 8px; 
             border: 1px solid var(--border-color); max-width: 300px; display: none; 
         }
+
+        #scratch-panel {
+            position: absolute; top: 70px; right: 10px; z-index: 100; 
+            background: var(--panel-bg); padding: 15px; border-radius: 8px; 
+            border: 1px solid var(--border-color); display: none;
+            flex-direction: column; gap: 10px; min-width: 150px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+        #scratch-panel label { font-size: 12px; font-weight: bold; color: var(--accent-color); }
+        #scratch-panel input[type=range] { cursor: pointer; }
     </style>
 </head>
 <body>
@@ -75,8 +86,17 @@
 <div id="nav-panel">
     <button onclick="setMode(0)" id="btn-light">☀️ Light (0)</button>
     <button onclick="setMode(1)" id="btn-dark">🌙 Night (1)</button>
+    <button onclick="toggleScratchMode()" id="btn-scratch">✨ Scratch</button>
     <button onclick="toggleSolitary()" id="btn-solitary" style="background: #444;">🐺 Solitari: OFF</button>
     <button onclick="network.fit({animation: true})">🎯 Centra</button>
+</div>
+
+<div id="scratch-panel">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+        <label>Testo Nodi: <span id="font-val">12</span>px</label>
+        <button onclick="toggleScratchMode()" style="padding: 2px 5px; font-size: 10px; background: #555;">X</button>
+    </div>
+    <input type="range" id="font-slider" min="8" max="60" value="12" oninput="updateFontSize(this.value)">
 </div>
 
 <div id="details">
@@ -91,6 +111,7 @@
     let network = null;
     let modeValue = 1; // 0 = Light, 1 = Dark (Default)
     let showSolitary = false;
+    let scratchModeActive = false; // New state for scratch mode
     let visNodes = null;
     let visEdges = null;
 
@@ -124,6 +145,35 @@
 
         if (network) updateNetworkColors();
         localStorage.setItem('viewMode', modeValue);
+    }
+
+    // New function for Scratch Mode
+    function toggleScratchMode() {
+        scratchModeActive = !scratchModeActive;
+        const btn = document.getElementById('btn-scratch');
+        const panel = document.getElementById('scratch-panel');
+        
+        btn.innerText = scratchModeActive ? "✨ Scratch ON" : "✨ Scratch";
+        btn.style.background = scratchModeActive ? "var(--accent-color)" : "#333";
+        btn.style.color = scratchModeActive ? "#000" : "#fff";
+        
+        panel.style.display = scratchModeActive ? "flex" : "none";
+        
+        console.log("Scratch Mode is now:", scratchModeActive);
+    }
+
+    function updateFontSize(size) {
+        const s = parseInt(size);
+        document.getElementById('font-val').innerText = s;
+        if (!visNodes) return;
+        
+        // Update all nodes with the new font size
+        const allNodes = visNodes.get();
+        const updates = allNodes.map(node => ({
+            id: node.id,
+            font: { size: s }
+        }));
+        visNodes.update(updates);
     }
 
     function toggleSolitary() {
@@ -288,12 +338,12 @@
                         filter: (n) => n.group === node.group && n.isData
                     });
                     
-                    groupNodes.forEach(gn => {
+                    groupNodes.forEach(n => {
                         // Se è un nodo solitario, rispetta anche lo stato del tasto 🐺
-                        if (gn.isSolitary) {
-                            visNodes.update({ id: gn.id, hidden: !newState || !showSolitary });
+                        if (n.isSolitary) {
+                            visNodes.update({ id: n.id, hidden: !newState || !showSolitary });
                         } else {
-                            visNodes.update({ id: gn.id, hidden: !newState });
+                            visNodes.update({ id: n.id, hidden: !newState });
                         }
                     });
                 } else {
