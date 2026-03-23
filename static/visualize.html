@@ -97,6 +97,17 @@
         <button onclick="toggleScratchMode()" style="padding: 2px 5px; font-size: 10px; background: #555;">X</button>
     </div>
     <input type="range" id="font-slider" min="8" max="60" value="12" oninput="updateFontSize(this.value)">
+    
+    <label style="margin-top:5px;">Forma Nodi:</label>
+    <select id="shape-select" onchange="updateNodeShape(this.value)" style="background:#333; color:white; border:1px solid #555; padding:2px; border-radius:4px;">
+        <option value="dot">Pallino (Default)</option>
+        <option value="diamond">Rombo</option>
+        <option value="star">Stella</option>
+        <option value="triangle">Triangolo</option>
+        <option value="triangleDown">Triangolo Giù</option>
+        <option value="square">Quadrato</option>
+        <option value="hexagon">Esagono</option>
+    </select>
 </div>
 
 <div id="details">
@@ -173,6 +184,19 @@
             id: node.id,
             font: { size: s }
         }));
+        visNodes.update(updates);
+    }
+
+    function updateNodeShape(shape) {
+        if (!visNodes) return;
+        
+        // Update ALL nodes with the new shape (including hubs)
+        const allNodes = visNodes.get();
+        const updates = allNodes.map(node => ({
+            id: node.id,
+            shape: shape === 'dot' && node.isHub ? 'circle' : shape // Keep 'circle' for hubs if default 'dot' is selected, otherwise use selected shape
+        }));
+        
         visNodes.update(updates);
     }
 

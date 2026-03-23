@@ -1,25 +1,25 @@
-# Project Overview: SecondBrain (MCP Toolbox)
+# Panoramica del Progetto: SecondBrain (MCP Toolbox)
 
-**SecondBrain** is a project designed to create a "Personal Knowledge Management" (PKM) system for AI agents, specifically using the **Gemini CLI** and **MCP (Model Context Protocol)**. It allows an agent to organize, archive, and query data stored in SQLite databases, similar to how Obsidian works for humans but optimized for AI-driven context.
+**SecondBrain** è un progetto progettato per creare un sistema di "Personal Knowledge Management" (PKM) per agenti IA, utilizzando specificamente **Gemini CLI** e **MCP (Model Context Protocol)**. Consente a un agente di organizzare, archiviare e interrogare dati memorizzati in database SQLite, similmente a come Obsidian funziona per gli esseri umani, ma ottimizzato per un contesto guidato dall'IA.
 
-Each database represents a specific area of interest (e.g., "Personal", "Work", "Research"), and tables represent key concepts with their characteristics defined as attributes.
+Ogni database rappresenta un'area specifica di interesse (es. "Personale", "Lavoro", "Ricerca") e le tabelle rappresentano concetti chiave con le loro caratteristiche definite come attributi.
 
-## Key Technologies
+## Tecnologie Chiave
 
-- **MCP Toolbox (`toolbox.exe`)**: The server that exposes tools and prompts to the agent.
-- **SQLite**: The underlying storage engine for the "brain."
-- **PowerShell (pwsh)**: Used for database and table management (creation, deletion, updates).
-- **Python**: Used for high-level operations like natural language querying (`ask.py`) and table scanning (`scan.py`).
+- **MCP Toolbox (`toolbox.exe`)**: Il server che espone strumenti e prompt all'agente.
+- **SQLite**: Il motore di archiviazione sottostante per il "cervello".
+- **PowerShell (pwsh)**: Utilizzato per la gestione di database e tabelle (creazione, eliminazione, aggiornamenti).
+- **Python**: Utilizzato per operazioni di alto livello come query in linguaggio naturale (`ask.py`) e scansione delle tabelle (`scan.py`).
 
 ---
 
-## Configuration & Structure
+## Configurazione e Struttura
 
-- `tools.yaml`: The main configuration file. It defines:
-  - **Sources**: Database connections (e.g., `my-sqlite-db` pointing to `dbs/testdb.db`).
-  - **Tools**: Direct SQL-based actions (e.g., `list_table`, `db_tables`).
-  - **Prompts**: Command-line wrappers that guide the agent to execute specific scripts.
-- `configs/`: Contains various configuration files, including:
+- `tools.yaml`: Il file di configurazione principale. Definisce:
+  - **Sources**: Connessioni ai database (es. `my-sqlite-db` puntando a `dbs/testdb.db`).
+  - **Tools**: Azioni dirette basate su SQL (es. `list_table`, `db_tables`).
+  - **Prompts**: Wrapper della riga di comando che guidano l'agente nell'esecuzione di script specifici.
+- `configs/`: Contiene vari file di configurazione, tra cui:
   - `10-tools-sql.yaml`
   - `20-prompts-tables.yaml`
   - `30-prompts-db.yaml`
@@ -34,7 +34,7 @@ Each database represents a specific area of interest (e.g., "Personal", "Work", 
   - `settings.json`
   - `sources.yaml`
   - `.gemini/settings.json`
-- `dbs/`: Directory containing the `.db` SQLite files. Notable databases include:
+- `dbs/`: Directory contenente i file SQLite `.db`. Database degni di nota includono:
   - `antropologia.db`, `antropologia_link.db`
   - `biologia.db`, `biologia_link.db`
   - `genere.db`, `genere_link.db`
@@ -48,95 +48,96 @@ Each database represents a specific area of interest (e.g., "Personal", "Work", 
   - `scienza.db`, `scienza_link.db`
   - `semantic_vectors.db`
   - `workdb.db`, `workdb_link.db`
-- `scripts/`: Contains the logic for the tools and prompts, including:
-  - Python scripts: `ask.py`, `audit-schema.py`, `auto-linker.py`, `brain-status.py`, `conflict-resolver.py`, `full-test.py`, `item-tag-manager.py`, `md-to-brain.py`, `scan.py`, `seed-test-data.py`, `semantic-engine.py`, `settings-manager.py`, `test-conflict.py`, `uml-garbage-collector.py`, `viz-manager.py`.
-  - PowerShell scripts: `bridge-commit.ps1`, `bridge-discovery.ps1`, `db-backup.ps1`, `db-create.ps1`, `db-delete.ps1`, `db-encryption-setup.ps1`, `db-lock-manager.ps1`, `db-optimize.ps1`, `db-refresh.ps1`, `db-registry-manager.ps1`, `db-rename.ps1`, `db-show.ps1`, `db-status.ps1`, `db-tag-manager.ps1`, `db-update.ps1`, `sync-extension.ps1`, `table-create.ps1`, `table-delete.ps1`, `table-link-create.ps1`, `table-remove.ps1`, `table-rename.ps1`, `table-update.ps1`.
+- `scripts/`: Contiene la logica per strumenti e prompt, inclusi:
+  - Script Python: `ask.py`, `audit-schema.py`, `auto-linker.py`, `brain-status.py`, `conflict-resolver.py`, `full-test.py`, `item-tag-manager.py`, `md-to-brain.py`, `scan.py`, `seed-test-data.py`, `semantic-engine.py`, `settings-manager.py`, `test-conflict.py`, `uml-garbage-collector.py`, `viz-manager.py`.
+  - Script PowerShell: `bridge-commit.ps1`, `bridge-discovery.ps1`, `db-backup.ps1`, `db-create.ps1`, `db-delete.ps1`, `db-encryption-setup.ps1`, `db-lock-manager.ps1`, `db-optimize.ps1`, `db-refresh.ps1`, `db-registry-manager.ps1`, `db-rename.ps1`, `db-show.ps1`, `db-status.ps1`, `db-tag-manager.ps1`, `db-update.ps1`, `sync-extension.ps1`, `table-create.ps1`, `table-delete.ps1`, `table-link-create.ps1`, `table-remove.ps1`, `table-rename.ps1`, `table-update.ps1`.
 
 ---
 
-## Usage & Operations
+## Utilizzo e Operazioni
 
-The project provides a set of scripts in the `scripts/` directory for managing databases, tables, and performing AI-driven queries.
+Il progetto fornisce una serie di script nella directory `scripts/` per la gestione dei database, delle tabelle e per l'esecuzione di query guidate dall'IA.
 
-### Database Management
+### Gestione del Database
 
-- **Create**: `pwsh scripts/db-create.ps1 -dbname "name"`
-- **Delete**: `pwsh scripts/db-delete.ps1 -dbname "name"`
-- **Rename**: `pwsh scripts/db-rename.ps1 -old_name "old" -new_name "new"`
-- **Show Content**: `pwsh scripts/db-show.ps1 -db_path "path" -tablename "table"`
+- **Creazione**: `pwsh scripts/db-create.ps1 -dbname "nome"`
+- **Eliminazione**: `pwsh scripts/db-delete.ps1 -dbname "nome"`
+- **Ridenominazione**: `pwsh scripts/db-rename.ps1 -old_name "vecchio" -new_name "nuovo"`
+- **Mostra Contenuto**: `pwsh scripts/db-show.ps1 -db_path "percorso" -tablename "tabella"`
 
-### Table & Data Management
+### Gestione Tabelle e Dati
 
-- **Create Table**: `pwsh scripts/table-create.ps1 -db_path "path" -tablename "name" -columns "def"`
-- **Update/Insert**: `pwsh scripts/table-update.ps1 -db_path "path" -tablename "name" -data "values"`
-- **Delete Rows**: `pwsh scripts/table-delete.ps1 -db_path "path" -tablename "name" -condition "where"`
-- **Remove Table**: `pwsh scripts/table-remove.ps1 -db_path "path" -tablename "name"`
+- **Crea Tabella**: `pwsh scripts/table-create.ps1 -db_path "percorso" -tablename "nome" -columns "def"`
+- **Aggiorna/Inserisci**: `pwsh scripts/table-update.ps1 -db_path "percorso" -tablename "nome" -data "valori"`
+- **Elimina Righe**: `pwsh scripts/table-delete.ps1 -db_path "percorso" -tablename "nome" -condition "dove"`
+- **Rimuovi Tabella**: `pwsh scripts/table-remove.ps1 -db_path "percorso" -tablename "nome"`
 
-### AI-Driven Queries
+### Query guidate dall'IA
 
-- **Scan for Context**: `python scripts/scan.py "prompt"` (Search for relevant tables across databases).
-- **Natural Language Ask**: `python scripts/ask.py "prompt" --tables "t1,t2"` (Query specific tables using natural language).
+- **Scansione per Contesto**: `python scripts/scan.py "prompt"` (Cerca tabelle rilevanti in tutti i database).
+- **Domanda in Linguaggio Naturale**: `python scripts/ask.py "prompt" --tables "t1,t2"` (Interroga tabelle specifiche usando il linguaggio naturale).
 
 ---
 
-## Running the Server
+## Esecuzione del Server
 
-### 1. MCP Toolbox (Backend & UI)
-To start the MCP Toolbox server and expose these capabilities to your environment:
+### 1. MCP Toolbox (Backend e UI)
+Per avviare il server MCP Toolbox ed esporre queste funzionalità al tuo ambiente:
 
 ```powershell
 ./toolbox.exe --ui --tools-file tools.yaml
 ```
 
-This will launch the UI on `http://127.0.0.1:5000/` and start the MCP listener.
+Questo avvierà l'interfaccia utente su `http://127.0.0.1:5000/` e avvierà il listener MCP.
 
-### 2. Datasette (Data Engine)
-To serve the databases for the graphical interface (Neural View):
+### 2. Datasette (Motore Dati)
+Per servire i database per l'interfaccia grafica (Neural View):
 
 ```powershell
 datasette dbs/ --port 8001 --cors
 ```
 
-This starts the data engine on `http://127.0.0.1:8001/` with CORS enabled.
+Questo avvia il motore dati su `http://127.0.0.1:8001/` con CORS abilitato.
 
-### 3. Neural View (Frontend Server)
-To serve the graphical interface correctly without browser security issues:
+### 3. Neural View (Server Frontend)
+Per servire correttamente l'interfaccia grafica senza problemi di sicurezza del browser:
 
 ```powershell
 python -m http.server 8000
 ```
 
-Access the relationship graph at `http://localhost:8000/visualize.html`.
+Accedi al grafico delle relazioni su `http://localhost:8000/visualize.html`.
 
-## Development Conventions
+## Convenzioni di Sviluppo
 
-1. **Path Management**: Always use relative paths from the root directory or ensure the scripts handle local directory context.
-2. **SQLite Dependency**: The PowerShell scripts depend on `sqlite3` being available in the system `PATH`.
-3. Prompt Placeholders: Use `{{.Args.variable}}` or `{{.variable}}` in `tools.yaml` templates for dynamic values.
-4. **Rigore Documentale**: In mancanza di riscontri espliciti nella documentazione, evita tentativi o supposizioni sulla sintassi; chiedi chiarimenti o segnala l'impasse.
-5. **Catalogazione Mandatoria**: Ogni inserimento di dati deve seguire il **Protocollo "Universal Modular Table Schema"** per garantire atomicità e modularità.
+1. **Mandato di Sviluppo**: Per ogni attività di sviluppo o debug, è OBBLIGATORIO aprire la visualizzazione del grafo generale del servizio per monitorare le relazioni in tempo reale.
+2. **Gestione dei Percorsi**: Utilizzare sempre percorsi relativi dalla directory principale o assicurarsi che gli script gestiscano il contesto della directory locale.
+3. **Dipendenza SQLite**: Gli script PowerShell dipendono dalla disponibilità di `sqlite3` nel `PATH` di sistema.
+4. **Placeholder dei Prompt**: Utilizzare `{{.Args.variable}}` o `{{.variable}}` nei template di `tools.yaml` per i valori dinamici.
+5. **Rigore Documentale**: In mancanza di riscontri espliciti nella documentazione, evita tentativi o supposizioni sulla sintassi; chiedi chiarimenti o segnala l'impasse.
+6. **Catalogazione Mandatoria**: Ogni inserimento di dati deve seguire il **Protocollo "Universal Modular Table Schema"** per garantire atomicità e modularità.
 
 ---
 
-## Data Cataloging Protocol: "Universal Modular Table Schema"
+## Protocollo di Catalogazione Dati: "Universal Modular Table Schema"
 
 Obiettivo: Organizzare la conoscenza in unità atomiche, scansionabili e modulari.
 
 ### 1. Architettura
 
-- **Domain (Database)**: Macro-ambiente (es. INFORMATICA).
-- **Family (Tabella)**: Gruppo di entità correlate (es. LOGICA_DI_BUSINESS).
-- **Module (Riga)**: Singola istanza atomica (es. GIT_MERGE).
+- **Dominio (Database)**: Macro-ambiente (es. INFORMATICA).
+- **Famiglia (Tabella)**: Gruppo di entità correlate (es. LOGICA_DI_BUSINESS).
+- **Modulo (Riga)**: Singola istanza atomica (es. GIT_MERGE).
 
-### 2. Interface (Schema Fisso delle Colonne)
+### 2. Interfaccia (Schema Fisso delle Colonne)
 
 Ogni tabella deve tendenzialmente includere queste 5 colonne:
 
 - **Identity**: Nome univoco e ID del concetto.
-- **Context**: Collocazione gerarchica (Taxonomy).
-- **Core Logic**: Il "How", meccanismo tecnico o comando principale.
+- **Context**: Collocazione gerarchica (Tassonomia).
+- **Core Logic**: Il "Come", meccanismo tecnico o comando principale.
 - **Constraints**: Limiti, errori o criticità.
-- **Payload**: Dati variabili in formato strutturato (JSON-like).
+- **Payload**: Dati variabili in formato strutturato (tipo JSON).
 
 ### 3. Regole di Modularità
 
@@ -146,17 +147,17 @@ Ogni tabella deve tendenzialmente includere queste 5 colonne:
 
 ---
 
-## Data Linking Protocol: "Universal Modular Link Schema" (UMLS)
+## Protocollo di Collegamento Dati: "Universal Modular Link Schema" (UMLS)
 
 Obiettivo: Creare connessioni dinamiche, pesate e persistenti tra concetti distribuiti in database diversi.
 
 ### 1. Architettura dei Link
 
-- **Storage**: I link risiedono in database dedicati con suffisso `_link.db` (es. `ricerca_link.db`).
+- **Archiviazione**: I link risiedono in database dedicati con suffisso `_link.db` (es. `ricerca_link.db`).
 - **Tabella Standard**: Ogni `_link.db` deve contenere una tabella chiamata `associations`.
 - **Puntatori (URI Semplice)**: Il formato per puntare a un record è `nome_db:nome_tabella:id`.
 
-### 2. Interface (Schema delle Colonne)
+### 2. Interfaccia (Schema delle Colonne)
 
 La tabella `associations` è composta da 4 colonne:
 
@@ -171,13 +172,13 @@ La tabella `associations` è composta da 4 colonne:
 
 ### 3. Regole di Evoluzione (Biologia del Cervello)
 
-- **Persistenza**: I link non sono session-bound, ma persistono nel database.
+- **Persistenza**: I link non sono legati alla sessione, ma persistono nel database.
 - **Dinamismo**: Il "Peso" di un link non è statico; l'IA lo ricalcola in base alla frequenza d'uso (hits) e alla freschezza (last_accessed).
 - **Refactoring**: In caso di ridenominazione di un database, lo script di sistema deve aggiornare massivamente i puntatori nel campo `concept` e `argument` di tutti i database `_link.db`.
 
 ---
 
-## Project Memories & Architectural Decisions
+## Memorie del Progetto e Decisioni Architetturali
 
 - **Inizializzazione**: La struttura iniziale di `tools.yaml` è stata definita seguendo le linee guida in `doc-info.md`.
 - **Scelta Architetturale (Ibrida)**: Per garantire la massima flessibilità (creazione dinamica di nuovi database non pre-configurati), si è deciso di utilizzare prevalentemente **Script Esterni (PowerShell/Python)** wrappati in `kind: prompts`. Il SQL nativo (`sqlite-sql`) è riservato esclusivamente a database "Master" con percorso fisso.
@@ -185,5 +186,4 @@ La tabella `associations` è composta da 4 colonne:
   - **DB**: Operazioni di `rename`, `create`, `delete`, `refresh`, `update` (migrazioni) e `show` (ispezione).
   - **Table**: Gestione tabelle (`create`, `remove`, `rename`, `show`) e dati (`update`/insert, `delete`).
     - **Intelligence**: `/scan` per trovare il contesto tra i DB e `/ask` per interrogazioni in linguaggio naturale.
-- Decisione architetturale: Utilizzo di script esterni (PowerShell/Python) tramite 'kind: prompts' per operazioni strutturali e dinamiche sui database, per superare il limite delle 'sources' statiche di MCP
-Toolbox. SQL nativo riservato a DB fissi.
+- **Decisione architetturale**: Utilizzo di script esterni (PowerShell/Python) tramite 'kind: prompts' per operazioni strutturali e dinamiche sui database, per superare il limite delle 'sources' statiche di MCP Toolbox. SQL nativo riservato a DB fissi.
