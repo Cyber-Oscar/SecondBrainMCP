@@ -108,6 +108,11 @@
         <option value="square">Quadrato</option>
         <option value="hexagon">Esagono</option>
     </select>
+
+    <div style="margin-top:10px; display:flex; align-items:center; gap:5px;">
+        <input type="checkbox" id="sparkle-check" onchange="toggleSparkle(this.checked)">
+        <label for="sparkle-check" style="cursor:pointer;">Scia di Brillantini ✨</label>
+    </div>
 </div>
 
 <div id="details">
@@ -125,6 +130,43 @@
     let scratchModeActive = false; // New state for scratch mode
     let visNodes = null;
     let visEdges = null;
+    let particles = [];
+    let sparkleEnabled = false;
+    let lastMouseX = 0;
+    let lastMouseY = 0;
+
+    function toggleSparkle(enabled) {
+        sparkleEnabled = enabled;
+        if (enabled) {
+            animateSparkles();
+        } else {
+            particles = [];
+        }
+    }
+
+    function createParticle(x, y, baseVx = 0, baseVy = 0) {
+        const colors = ['#fff', '#00e5ff', '#ffd700', '#ff00ff', '#ffffff'];
+        return {
+            x: x,
+            y: y,
+            size: Math.random() * 3 + 1,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            vx: baseVx + (Math.random() - 0.5) * 2,
+            vy: baseVy + (Math.random() - 0.5) * 2,
+            life: 1.0,
+            decay: Math.random() * 0.03 + 0.015
+        };
+    }
+
+    function animateSparkles() {
+        if (!sparkleEnabled) return;
+        
+        // This will be called via network.on("afterDrawing") to sync with vis-network canvas
+        // or via a separate requestAnimationFrame if the network is static.
+        // We'll use vis-network's afterDrawing for better sync.
+        network.redraw();
+        requestAnimationFrame(animateSparkles);
+    }
 
     function setMode(value) {
         modeValue = value;
@@ -341,6 +383,54 @@
         };
         network = new vis.Network(container, { nodes: visNodes, edges: visEdges }, options);
         
+        container.onmousemove = (e) => {
+            if (!sparkleEnabled) return;
+            const rect = container.getBoundingClientRect();
+            const ratio = window.devicePixelRatio || 1;
+            const x = (e.clientX - rect.left) * ratio;
+            const y = (e.clientY - rect.top) * ratio;
+            
+            const dx = x - lastMouseX;
+            const dy = y - lastMouseY;
+
+            // Create particles with opposite velocity to movement
+            for (let i = 0; i < 3; i++) {
+                particles.push(createParticle(x, y, -dx * 0.1, -dy * 0.1));
+            }
+            
+            lastMouseX = x;
+            lastMouseY = y;
+        };
+
+        network.on("afterDrawing", (ctx) => {
+            if (!sparkleEnabled || particles.length === 0) return;
+            
+            ctx.save();
+            // Reset transformation to draw on screen coordinates
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                
+                // Draw star-like shape
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Update particle
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= p.decay;
+                
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+            ctx.restore();
+        });
+
         network.on("click", function (params) {
             if (params.nodes.length > 0) {
                 const nodeId = params.nodes[0];
