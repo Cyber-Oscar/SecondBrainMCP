@@ -112,7 +112,7 @@ def main():
         
         if args.strategy == "latest":
             winner = resolve_conflict(rec1, rec2, strategy="latest")
-            print(f"[*] Risoluzione (Latest Wins): Mantenuta versione in {winner['db']}")
+            print(f"[*] Risoluzione (Latest Wins): Mantenuta versione in {ok['db']}")
             # Qui si potrebbe implementare l'aggiornamento fisico del record perdente
         else:
             print("[?] Richiesto intervento manuale o report.")

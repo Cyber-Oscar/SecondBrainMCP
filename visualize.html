@@ -40,6 +40,33 @@
             antropologia: { background: '#00e5ff', border: '#008b8b' }
         };
 
+        function renderTable(data, title) {
+            const content = document.getElementById('content');
+            let html = '';
+            if (data && data.length > 0) {
+                if (Array.isArray(data)) { // Multiple records (group)
+                    html += `<h3>${title}</h3><table><thead><tr>`;
+                    Object.keys(data[0]).forEach(col => html += `<th>${col}</th>`);
+                    html += `</tr></thead><tbody>`;
+                    data.forEach(row => {
+                        html += `<tr>`;
+                        Object.values(row).forEach(val => html += `<td>${val}</td>`);
+                        html += `</tr>`;
+                    });
+                    html += `</tbody></table>`;
+                } else { // Single record (node)
+                    html += `<h3>${title}</h3><table>`;
+                    Object.keys(data).forEach(col => html += `<tr><th>${col}</th><td>${data[col]}</td></tr>`);
+                    html += `</table>`;
+                }
+                content.innerHTML = html;
+            } else {
+                content.innerHTML = "Nessun dato trovato.";
+            }
+            document.getElementById('title').innerText = title;
+            document.getElementById('inspector').style.display = 'block';
+        }
+
         function toggleDb(dbName, isVisible) {
             nodes.forEach(n => {
                 if(n.group === dbName || n.id === `hub:${dbName}`) nodes.update({id: n.id, hidden: !isVisible});
@@ -67,25 +94,16 @@
                 if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
                 const data = await response.json();
                 
-                const content = document.getElementById('content');
                 if(data && data.length > 0) {
-                    let html = '<h3>Dati Record</h3><table>';
-                    Object.keys(data[0]).forEach(col => html += `<tr><th>${col}</th><td>${data[0][col]}</td></tr>`);
-                    html += '</table>';
-                    content.innerHTML = html;
+                    return data[0]; // Restituisce il primo record trovato
                 } else {
-                    content.innerHTML = "Nessun record trovato per: " + identity;
-                    console.warn("Nessun record trovato per:", identity);
+                    return null;
                 }
-                document.getElementById('title').innerText = identity;
-                document.getElementById('inspector').style.display = 'block';
-            } catch (e) {
-                console.error("Errore nel fetch dell'inspector:", e);
-                document.getElementById('content').innerHTML = "Errore nel caricamento dati. Controlla console.";
-                document.getElementById('title').innerText = "Errore";
-                document.getElementById('inspector').style.display = 'block';
-            }
-        }
+                } catch (e) {
+                console.error("Errore nel fetch dell''inspector:", e);
+                return null;
+                }
+                }
 
         async function init() {
             // Carica dati link e crea nodi/archi iniziali

@@ -29,10 +29,13 @@ description: "Execute a generic SQL statement against the database (SELECT, INSE
 
 kind: prompts
 name: db_tables
-description: "List all tables in the database using execute_sql."
+description: "List all tables in a specific database using PowerShell and sqlite3 CLI."
 messages:
   - role: user
-    content: "Please use the 'execute_sql' tool to execute this command: SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_metadata';"
+    content: "Esegui comando PowerShell: pwsh scripts/db-tables.ps1 -db_path '{{.db_path}}'"
+arguments:
+  - name: db_path
+    description: "The path to the database (e.g., 'dbs/biologia.db')."
 
 ---
 kind: prompts

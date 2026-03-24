@@ -59,8 +59,14 @@
         #details { 
             position: absolute; bottom: 10px; right: 10px; z-index: 100; 
             background: var(--panel-bg); padding: 15px; border-radius: 8px; 
-            border: 1px solid var(--border-color); max-width: 300px; display: none; 
+            border: 1px solid var(--border-color); width: 450px; display: none; 
+            max-height: 50vh; overflow-y: auto; overflow-x: auto;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
         }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+        td, th { padding: 6px; border: 1px solid var(--border-color); text-align: left; min-width: 80px; }
+        th { background: rgba(255,255,255,0.1); color: var(--accent-color); }
 
         #scratch-panel {
             position: absolute; top: 70px; right: 10px; z-index: 100; 
@@ -238,6 +244,33 @@
         network.setOptions(options);
     }
 
+    function renderTable(data, title) {
+        const content = document.getElementById('det-content');
+        let html = '';
+        if (data && data.length > 0) {
+            if (Array.isArray(data)) { // Multiple records
+                html += `<table><thead><tr>`;
+                Object.keys(data[0]).forEach(col => html += `<th>${col}</th>`);
+                html += `</tr></thead><tbody>`;
+                data.forEach(row => {
+                    html += `<tr>`;
+                    Object.values(row).forEach(val => html += `<td>${val}</td>`);
+                    html += `</tr>`;
+                });
+                html += `</tbody></table>`;
+            } else { // Single record
+                html += `<table>`;
+                Object.keys(data).forEach(col => html += `<tr><th>${col}</th><td>${data[col]}</td></tr>`);
+                html += `</table>`;
+            }
+            content.innerHTML = html;
+        } else {
+            content.innerHTML = "Nessun dato trovato.";
+        }
+        document.getElementById('det-title').innerText = title;
+        document.getElementById('details').style.display = 'block';
+    }
+
     async function fetchData(dbName, tableName = "associations") {
         try {
             const url = `${DATASETTE_URL}/${dbName}/${tableName}.json?_shape=array`;
@@ -371,10 +404,36 @@
                         }
                     });
                 } else {
-                    // --- MOSTRA DETTAGLI ---
-                    document.getElementById('det-title').innerText = node.label;
-                    document.getElementById('det-content').innerText = "URI: " + node.id + "\n\nClicca sulla bolla centrale del gruppo per gestire l'espansione.";
-                    document.getElementById('details').style.display = 'block';
+                    // --- MOSTRA DETTAGLI (Tabella SQLite-style) ---
+                    const parts = nodeId.split(':');
+                    if (parts.length < 3) {
+                        document.getElementById('det-title').innerText = node.label;
+                        document.getElementById('det-content').innerText = "URI: " + node.id;
+                        document.getElementById('details').style.display = 'block';
+                        return;
+                    }
+
+                    const db = parts[0], table = parts[1], fullIdentity = parts.slice(2).join(':');
+                    const identity = fullIdentity.replace(/\s?\(\d+\)$/, "");
+                    const url = `${DATASETTE_URL}/${db}/${table}.json?_shape=array&Identity__like=${encodeURIComponent(identity + '%')}`;
+                    
+                    fetch(url)
+                        .then(res => res.json())
+                        .then(data => {
+                            if (data && data.length > 0) {
+                                renderTable(data, fullIdentity);
+                            } else {
+                                document.getElementById('det-title').innerText = fullIdentity;
+                                document.getElementById('det-content').innerText = "Nessun record trovato nel database.";
+                                document.getElementById('details').style.display = 'block';
+                            }
+                        })
+                        .catch(err => {
+                            console.error("Errore fetch dettagli:", err);
+                            document.getElementById('det-title').innerText = "Errore";
+                            document.getElementById('det-content').innerText = "Errore nel caricamento dati.";
+                            document.getElementById('details').style.display = 'block';
+                        });
                 }
             } else {
                 // Click on empty space: Hide details panel
