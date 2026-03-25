@@ -44,6 +44,10 @@ database: "dbs/$dbname.db"
     $yaml_content | Out-File -FilePath $config_path -Encoding utf8
     Write-Host "Configurazione YAML creata in '$config_path'. Il database '$dbname' è ora abilitato e visibile a Gemini."
 
+    # Sincronizzazione automatica del registro
+    Write-Host "Avvio sincronizzazione registro..."
+    python scripts/db-sync-registry.py
+
 } catch {
     Write-Error "Errore durante la creazione o registrazione del database '$dbname': $($_.Exception.Message)"
     exit 1

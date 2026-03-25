@@ -77,6 +77,21 @@
         }
         #scratch-panel label { font-size: 12px; font-weight: bold; color: var(--accent-color); }
         #scratch-panel input[type=range] { cursor: pointer; }
+
+        #icon-bar {
+            position: fixed; bottom: 10px; left: 10px; z-index: 1000; 
+            background: var(--panel-bg); padding: 8px; border-radius: 8px; 
+            border: 1px solid var(--border-color); display: flex; gap: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            align-items: center;
+        }
+        .icon-item {
+            width: 24px; height: 24px; border-radius: 50%; cursor: pointer;
+            border: 2px solid transparent; transition: transform 0.2s;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px;
+        }
+        .icon-item:hover { transform: scale(1.2); border-color: var(--accent-color); }
     </style>
 </head>
 <body>
@@ -87,6 +102,16 @@
     <div class="controls">
         <button onclick="loadData()" style="background: var(--accent-color); color:black;">🔄 Aggiorna</button>
     </div>
+</div>
+
+<div id="icon-bar">
+    <div class="icon-item" style="background: #ff5252;" onclick="changeTheme('#ff5252', '🔥')">🔥</div>
+    <div class="icon-item" style="background: #448aff;" onclick="changeTheme('#448aff', '💧')">💧</div>
+    <div class="icon-item" style="background: #4caf50;" onclick="changeTheme('#4caf50', '🌿')">🌿</div>
+    <div class="icon-item" style="background: #ffd740;" onclick="changeTheme('#ffd740', '⚡')">⚡</div>
+    <div class="icon-item" style="background: #e040fb;" onclick="changeTheme('#e040fb', '🔮')">🔮</div>
+    <div class="icon-item" style="background: #fff; border: 1px solid #ccc; color: #333;" onclick="setPatternBackground()">🖼️</div>
+    <div class="icon-item" style="background: #333;" onclick="resetTheme()">🔄</div>
 </div>
 
 <div id="nav-panel">
@@ -140,6 +165,40 @@
     let sparkleEnabled = false;
     let lastMouseX = 0;
     let lastMouseY = 0;
+    let activeIcon = null;
+
+    function changeTheme(color, icon) {
+        const root = document.documentElement;
+        activeIcon = icon;
+        
+        // Calcoliamo una tonalità scura basata sul colore per lo sfondo
+        // Per semplicità usiamo il colore stesso ma con opacità molto bassa o un colore fisso correlato
+        root.style.setProperty('--accent-color', color);
+        
+        // Effetto visivo immediato: cambiamo leggermente lo sfondo del network
+        const networkDiv = document.getElementById('mynetwork');
+        networkDiv.style.backgroundColor = color + '11'; // Aggiunge trasparenza (hex opacity)
+        networkDiv.style.backgroundImage = 'none'; // Rimuove pattern se presente
+        
+        console.log(`Tema cambiato: ${icon} (${color})`);
+        if (network) network.redraw();
+    }
+
+    function setPatternBackground() {
+        const networkDiv = document.getElementById('mynetwork');
+        networkDiv.style.backgroundImage = "url('/static/bg_pattern.png')";
+        networkDiv.style.backgroundRepeat = "repeat";
+        networkDiv.style.backgroundSize = "auto"; // O "100px" se vuoi ridimensionare il pattern
+        console.log("Sfondo a pattern impostato");
+    }
+
+    function resetTheme() {
+        activeIcon = null;
+        setMode(modeValue); // Ripristina i colori standard della modalità corrente
+        const networkDiv = document.getElementById('mynetwork');
+        networkDiv.style.backgroundColor = 'var(--bg-color)';
+        console.log("Tema resettato");
+    }
 
     function toggleSparkle(enabled) {
         sparkleEnabled = enabled;

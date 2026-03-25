@@ -121,6 +121,14 @@ arguments:
 
 ---
 kind: prompts
+name: brain_sync_registry
+description: "Sincronizza il registro dei database (YAML) con i file fisici presenti su disco."
+messages:
+  - role: user
+    content: "Avvia sincronizzazione registro: python scripts/db-sync-registry.py"
+
+---
+kind: prompts
 name: db_snapshot
 description: "Crea uno snapshot (backup temporizzato) di uno o tutti i database, inclusi i relativi database di collegamento UMLS."
 arguments:
