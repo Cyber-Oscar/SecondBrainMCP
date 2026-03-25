@@ -49,7 +49,7 @@ Ogni database rappresenta un'area specifica di interesse (es. "Personale", "Lavo
   - `semantic_vectors.db`
   - `workdb.db`, `workdb_link.db`
 - `scripts/`: Contiene la logica per strumenti e prompt, inclusi:
-  - Script Python: `ask.py`, `audit-schema.py`, `auto-linker.py`, `brain-status.py`, `conflict-resolver.py`, `full-test.py`, `item-tag-manager.py`, `md-to-brain.py`, `scan.py`, `seed-test-data.py`, `semantic-engine.py`, `settings-manager.py`, `test-conflict.py`, `uml-garbage-collector.py`, `viz-manager.py`.
+  - Script Python: `ask.py`, `audit-schema.py`, `auto-linker.py`, `brain-status.py`, `conflict-resolver.py`, `full-test.py`, `item-tag-manager.py`, `md-to-brain.py`, `scan.py`, `seed-test-data.py`, `semantic-engine.py`, `settings-manager.py`, `state-manager.py`, `test-conflict.py`, `uml-garbage-collector.py`, `viz-manager.py`.
   - Script PowerShell: `bridge-commit.ps1`, `bridge-discovery.ps1`, `db-backup.ps1`, `db-create.ps1`, `db-delete.ps1`, `db-encryption-setup.ps1`, `db-lock-manager.ps1`, `db-optimize.ps1`, `db-refresh.ps1`, `db-registry-manager.ps1`, `db-rename.ps1`, `db-show.ps1`, `db-status.ps1`, `db-tag-manager.ps1`, `db-update.ps1`, `sync-extension.ps1`, `table-create.ps1`, `table-delete.ps1`, `table-link-create.ps1`, `table-remove.ps1`, `table-rename.ps1`, `table-update.ps1`.
 
 ---
@@ -71,6 +71,13 @@ Il progetto fornisce una serie di script nella directory `scripts/` per la gesti
 - **Aggiorna/Inserisci**: `pwsh scripts/table-update.ps1 -db_path "percorso" -tablename "nome" -data "valori"`
 - **Elimina Righe**: `pwsh scripts/table-delete.ps1 -db_path "percorso" -tablename "nome" -condition "dove"`
 - **Rimuovi Tabella**: `pwsh scripts/table-remove.ps1 -db_path "percorso" -tablename "nome"`
+
+### Gestione dello Stato (Persistenza)
+
+- **Salva Stato**: `python scripts/state-manager.py set --key "chiave" --value "valore" [--status "active"]`
+- **Recupera Stato**: `python scripts/state-manager.py get --key "chiave"`
+- **Elenca Stati**: `python scripts/state-manager.py list`
+- **Ripulisci Stati**: `python scripts/state-manager.py clear [--key "chiave"]`
 
 ### Query guidate dall'IA
 
@@ -178,6 +185,30 @@ La tabella `associations` è composta da 4 colonne:
 
 ---
 
+## Protocollo di Persistenza dello Stato: "Session State Protocol" (SSP)
+
+Obiettivo: Garantire che l'IA mantenga la "consapevolezza" del lavoro in corso tra diverse sessioni o turni.
+
+### 1. Architettura dello Stato
+
+- **Archiviazione**: Gli stati risiedono nel database `master_brain.db` nella tabella `session_state`.
+- **Identificazione (Key)**: Ogni stato è identificato da una chiave univoca (es. `active_mission`, `last_scan_results`).
+- **Contenuto (Value)**: I dati devono essere memorizzati in formato JSON per garantire la massima flessibilità.
+
+### 2. Ciclo di Vita dello Stato
+
+- **Init/Read**: All'inizio di un task complesso, l'IA deve controllare se esiste uno stato preesistente per quella missione.
+- **Update**: Durante l'esecuzione, lo stato deve essere aggiornato dopo ogni checkpoint significativo (es. dopo la creazione di un nuovo database o una scansione massiva).
+- **Finalize**: Al completamento del task, lo stato può essere rimosso o marcato come `archived`.
+
+### 3. Regole di Integrità
+
+- **Atomicità**: Ogni aggiornamento di stato deve essere completo (nessun dato parziale).
+- **Tracciabilità**: Ogni stato include un timestamp e uno status per facilitare il debug e il ripristino.
+- **Pulizia**: È responsabilità dell'IA (tramite il manager) evitare l'accumulo di stati obsoleti.
+
+---
+
 ## Memorie del Progetto e Decisioni Architetturali
 
 - **Inizializzazione**: La struttura iniziale di `tools.yaml` è stata definita seguendo le linee guida in `doc-info.md`.
@@ -185,5 +216,7 @@ La tabella `associations` è composta da 4 colonne:
 - **Struttura SecondBrain**:
   - **DB**: Operazioni di `rename`, `create`, `delete`, `refresh`, `update` (migrazioni) e `show` (ispezione).
   - **Table**: Gestione tabelle (`create`, `remove`, `rename`, `show`) e dati (`update`/insert, `delete`).
+    - **State**: Persistenza cross-sessione tramite `state-manager.py` e tabella `session_state`.
     - **Intelligence**: `/scan` per trovare il contesto tra i DB e `/ask` per interrogazioni in linguaggio naturale.
 - **Decisione architetturale**: Utilizzo di script esterni (PowerShell/Python) tramite 'kind: prompts' per operazioni strutturali e dinamiche sui database, per superare il limite delle 'sources' statiche di MCP Toolbox. SQL nativo riservato a DB fissi.
+- **Decisione sulla Persistenza**: Introduzione del Session State Protocol (SSP) per centralizzare la memoria operativa dell'IA nel `master_brain.db`, superando i limiti della memoria volatile della sessione CLI.
