@@ -1,0 +1,9 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "id | parent | notused | detail\n---|--------|---------|-------\n 2 |      0 |       0 | SCAN TABLE test_table\n 5 |      0 |       0 | USE TEMP B-TREE FOR ORDER BY"
+    }
+  ],
+  "isError": false
+}

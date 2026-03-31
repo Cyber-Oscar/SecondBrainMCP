@@ -1,0 +1,131 @@
+databases:
+  antropologia:
+    last_seen: '2026-03-18T15:38:26.270912'
+    path: dbs/antropologia.db
+    size_bytes: 28672
+    status: active
+  antropologia_link:
+    last_seen: '2026-03-19T09:19:46.205903'
+    path: dbs/antropologia_link.db
+    size_bytes: 12288
+    status: active
+  biologia:
+    last_seen: '2026-03-20T10:15:20.388969'
+    path: dbs/biologia.db
+    size_bytes: 8192
+    status: active
+  biologia_link:
+    last_seen: '2026-03-24T09:54:32.959855'
+    path: dbs/biologia_link.db
+    size_bytes: 12288
+    status: active
+  genere:
+    last_seen: '2026-03-18T11:16:17.003233'
+    path: dbs/genere.db
+    size_bytes: 20480
+    status: active
+  genere_link:
+    last_seen: '2026-03-19T15:33:12.036656'
+    path: dbs/genere_link.db
+    size_bytes: 12288
+    status: active
+  governance:
+    last_seen: '2026-03-20T11:35:43.869247'
+    path: dbs/governance.db
+    size_bytes: 28672
+    status: active
+  governance_link:
+    last_seen: '2026-03-24T10:02:30.434810'
+    path: dbs/governance_link.db
+    size_bytes: 12288
+    status: active
+  lgbt:
+    last_seen: '2026-03-18T17:00:10.705517'
+    path: dbs/lgbt.db
+    size_bytes: 28672
+    status: active
+  lgbt_link:
+    last_seen: '2026-03-19T15:33:12.049515'
+    path: dbs/lgbt_link.db
+    size_bytes: 12288
+    status: active
+  mani_pulite:
+    last_seen: '2026-03-20T10:22:19.865448'
+    path: dbs/mani_pulite.db
+    size_bytes: 16384
+    status: active
+  mani_pulite_link:
+    last_seen: '2026-03-24T10:02:32.388787'
+    path: dbs/mani_pulite_link.db
+    size_bytes: 12288
+    status: active
+  master_brain:
+    last_seen: '2026-03-25T10:29:52.460602'
+    path: dbs/master_brain.db
+    size_bytes: 28672
+    status: active
+  mcp_toolbox:
+    last_seen: '2026-03-19T15:31:37.519896'
+    path: dbs/mcp_toolbox.db
+    size_bytes: 24576
+    status: active
+  mcp_toolbox_link:
+    last_seen: '2026-03-19T15:33:12.064545'
+    path: dbs/mcp_toolbox_link.db
+    size_bytes: 12288
+    status: active
+  notes:
+    last_seen: '2026-03-19T15:26:19.147761'
+    path: dbs/notes.db
+    size_bytes: 12288
+    status: active
+  notes_link:
+    last_seen: '2026-03-19T15:33:12.080460'
+    path: dbs/notes_link.db
+    size_bytes: 12288
+    status: active
+  palestra_celeste:
+    last_seen: '2026-03-25T11:59:49.296131'
+    path: dbs/palestra_celeste.db
+    size_bytes: 20480
+    status: active
+  pippo:
+    last_seen: '2026-03-20T11:45:41.481185'
+    path: dbs/pippo.db
+    size_bytes: 32768
+    status: active
+  pippo_link:
+    last_seen: '2026-03-24T10:15:11.249987'
+    path: dbs/pippo_link.db
+    size_bytes: 12288
+    status: active
+  scienza:
+    last_seen: '2026-03-19T15:31:37.635840'
+    path: dbs/scienza.db
+    size_bytes: 8192
+    status: active
+  scienza_link:
+    last_seen: '2026-03-19T15:33:12.101428'
+    path: dbs/scienza_link.db
+    size_bytes: 12288
+    status: active
+  semantic_vectors:
+    last_seen: '2026-03-20T11:42:45.318517'
+    path: dbs/semantic_vectors.db
+    size_bytes: 32768
+    status: active
+  testdb:
+    last_seen: '2026-03-20T11:45:41.597440'
+    path: dbs/testdb.db
+    size_bytes: 36864
+    status: active
+  workdb:
+    last_seen: '2026-03-19T15:31:38.158863'
+    path: dbs/workdb.db
+    size_bytes: 16384
+    status: active
+  workdb_link:
+    last_seen: '2026-03-24T10:15:13.170361'
+    path: dbs/workdb_link.db
+    size_bytes: 12288
+    status: active

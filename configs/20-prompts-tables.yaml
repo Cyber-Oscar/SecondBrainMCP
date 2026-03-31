@@ -1,37 +1,70 @@
-# --- Table Management Prompts ---
+# --- Table Management Prompts (Mandatory Protocol: Universal Modular Table Schema) ---
 kind: prompts
 name: table_advisor
-description: "Get advice on how to structure a table for specific data."
+description: "Get schema advice strictly following the Universal Modular Table Schema protocol."
 messages:
   - role: user
-    content: "Acting as an expert database architect specializing in SQLite, help me design an efficient schema. I want to create a table for: {{.description}}. What columns and data types (INTEGER, REAL, TEXT, BLOB) should I use?"
+    content: |
+      Acting as an expert database architect, help me design a table for '{{.topic}}' following the **Universal Modular Table Schema** protocol.
+      
+      You MUST use this 5-column atomic structure:
+      1. **Identity**: Unique name/ID of the concept.
+      2. **Context**: Hierarchy, Taxonomy, or Parent/Child relationship.
+      3. **Core Logic**: The technical 'How', the formula, or the main command.
+      4. **Constraints**: Operational limits, critical failures, or error conditions.
+      5. **Payload**: Structured variable data (JSON-like) for specific attributes.
+
+      Suggest the exact SQL CREATE TABLE statement.
 arguments:
-  - name: description
-    description: "A description of the data you want to store (e.g., 'books and their authors')."
+  - name: topic
+    description: "The topic or 'Family' to catalog (e.g., 'Storage Systems')."
 
 ---
 kind: prompts
 name: table_create
-description: "Instructions to create a new table using execute_sql."
+description: "Create a new table ensuring it follows the mandatory cataloging protocol."
 messages:
   - role: user
-    content: "Please use the 'execute_sql' tool to execute this command: CREATE TABLE {{.tablename}} ({{.tablecolumns}});"
+    content: |
+      Execute the SQL command to create the table '{{.tablename}}'. 
+      **Verification**: Does the schema follow the Universal Modular Table Schema (Identity, Context, Core Logic, Constraints, Payload)? 
+      If yes, proceed with:
+      Please use the 'execute_sql' tool to execute: CREATE TABLE {{.tablename}} ({{.tablecolumns}});
 arguments:
   - name: tablename
     description: "Name of the table to create."
   - name: tablecolumns
-    description: "Column definitions (e.g., 'id INTEGER PRIMARY KEY, name TEXT')."
+    description: "Column definitions (Identity TEXT, Context TEXT, Core_Logic TEXT, Constraints TEXT, Payload TEXT)."
 
 ---
 kind: prompts
-name: table_update
-description: "Instructions to update or insert data into a table using execute_sql."
+name: table_insert_modular
+description: "Insert a new atomic module (row) into a table following the protocol."
 messages:
   - role: user
-    content: "Please use the 'execute_sql' tool to execute this command: {{.sql_statement}}"
+    content: |
+      I want to catalog '{{.item_name}}' into '{{.tablename}}'.
+      Format the data for the **Universal Modular Table Schema**:
+      - **Identity**: {{.item_name}}
+      - **Context**: {{.context}}
+      - **Core Logic**: {{.logic}}
+      - **Constraints**: {{.constraints}}
+      - **Payload**: {{.payload}} (Ensure valid string or JSON format)
+      
+      Generate the INSERT statement and execute it via 'execute_sql'.
 arguments:
-  - name: sql_statement
-    description: "The full SQL statement (INSERT or UPDATE) to execute."
+  - name: tablename
+    description: "Target table."
+  - name: item_name
+    description: "Unique name of the instance."
+  - name: context
+    description: "Hierarchy/Taxonomy."
+  - name: logic
+    description: "The 'How-to' or technical mechanism."
+  - name: constraints
+    description: "Limits or failure conditions."
+  - name: payload
+    description: "Specific variable data."
 
 ---
 kind: prompts
@@ -73,3 +106,36 @@ arguments:
     description: "The current table name."
   - name: new_name
     description: "The new table name."
+
+---
+kind: prompts
+name: table_link
+description: "Crea un collegamento dinamico tra concetti (UMLS) usando puntatori db:tab:id."
+messages:
+  - role: user
+    content: |
+      Esegui il comando PowerShell per creare il link UMLS:
+      pwsh scripts/table-link-create.ps1 -concept '{{.concept}}' -argument '{{.argument}}' -verb '{{.verb}}' -link_db '{{.link_db}}'
+      
+      **Nota**: Assicurati che il formato dei puntatori sia 'nome_db:nome_tabella:id'.
+arguments:
+  - name: concept
+    description: "Il puntatore Sorgente (es. 'master_brain:logica:101')."
+  - name: argument
+    description: "Il puntatore Destinazione (es. 'workdb:task:42')."
+  - name: verb
+    description: "Il tipo di relazione (es. 'spiega', 'implementa')."
+  - name: link_db
+    description: "Il nome del database dei link (senza .db)."
+
+---
+kind: prompts
+name: table_link_list
+description: "Elenca tutte le relazioni attive scansionando i database *_link.db."
+messages:
+  - role: user
+    content: |
+      Esegui la scansione delle relazioni UMLS:
+      1. Trova tutti i file in `dbs/` che finiscono con `_link.db`.
+      2. Per ogni database trovato, usa 'execute_sql' per mostrare il contenuto della tabella `associations`.
+      3. Se possibile, prova a risolvere i nomi degli oggetti puntati (facoltativo).

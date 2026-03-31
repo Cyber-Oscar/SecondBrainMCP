@@ -39,6 +39,7 @@ if (Test-Path (Join-Path $source_dir "secondbrainstruct")) {
     Copy-Item -Path (Join-Path $source_dir "secondbrainstruct") -Destination $dest_dir -Force
     Write-Host " - OK: secondbrainstruct"
 }
+
 if (Test-Path (Join-Path $source_dir "tools.yaml")) {
     Copy-Item -Path (Join-Path $source_dir "tools.yaml") -Destination $dest_dir -Force
     Write-Host " - OK: tools.yaml"

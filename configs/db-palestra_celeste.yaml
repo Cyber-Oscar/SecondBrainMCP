@@ -1,0 +1,5 @@
+# --- Source Autogenerata per palestra_celeste ---
+kind: sources
+name: palestra_celeste
+type: sqlite
+database: "dbs/palestra_celeste.db"

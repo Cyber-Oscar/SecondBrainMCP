@@ -1,0 +1,13 @@
+{
+    "paths": {
+        "dbs": "dbs",
+        "backups": "backups",
+        "scripts": "scripts",
+        "logs": "logs"
+    },
+    "preferences": {
+        "auto_sync_before_ask": true,
+        "default_threshold": 0.5,
+        "backup_retention_days": 30
+    }
+}

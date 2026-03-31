@@ -1,0 +1,5 @@
+# --- Source Autogenerata per antropologia ---
+kind: sources
+name: antropologia
+type: sqlite
+database: "dbs/antropologia.db"

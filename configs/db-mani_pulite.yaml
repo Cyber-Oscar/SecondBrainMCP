@@ -1,0 +1,5 @@
+# --- Source Autogenerata per mani_pulite ---
+kind: sources
+name: mani_pulite
+type: sqlite
+database: "dbs/mani_pulite.db"

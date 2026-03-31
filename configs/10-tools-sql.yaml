@@ -41,10 +41,55 @@ templateParameters:
 kind: tools
 name: list_table
 type: sqlite-sql
+# --- Native SQL Tools (Inside Database) ---
+kind: tools
+name: execute_sql
+type: sqlite-execute-sql
 source: my-sqlite-db
-description: "Lists all content from a specific table."
-statement: "SELECT * FROM {{.tablename}};"
-templateParameters:
-  - name: tablename
-    type: string
+description: "Execute a generic SQL statement against the database. MANDATORY: All data must follow the 'Universal Modular Table Schema' protocol."
+
+---
+# --- SQL Prompts (Mapping to execute_sql) ---
+
+kind: prompts
+name: db_tables
+description: "List all tables in the database using execute_sql."
+messages:
+  - role: user
+    content: "Please use the 'execute_sql' tool to execute this command: SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_metadata';"
+
+---
+kind: prompts
+name: table_info
+description: "Show the schema (CREATE statement) for a specific table using execute_sql."
+messages:
+  - role: user
+    content: "Please use the 'execute_sql' tool to execute this command: SELECT sql FROM sqlite_master WHERE type='table' AND name = '{{.tableName}}';"
+arguments:
+  - name: tableName
     description: "The name of the table to inspect."
+
+---
+kind: prompts
+name: explain_sql
+description: "Analyze a SQL query without executing it to see the execution plan and verify syntax (via execute_sql)."
+messages:
+  - role: user
+    content: "Please use the 'execute_sql' tool to execute this command: EXPLAIN QUERY PLAN {{.sql}}"
+arguments:
+  - name: sql
+    description: "The SQL query to analyze."
+
+---
+kind: prompts
+name: list_table
+description: "Lists content from a specific table, with optional filtering (via execute_sql)."
+messages:
+  - role: user
+    content: "Please use the 'execute_sql' tool to execute this command: SELECT * FROM {{.tableName}}{{if .whereClause}} WHERE {{.whereClause}}{{end}};"
+arguments:
+  - name: tableName
+    description: "The name of the table to inspect."
+  - name: whereClause
+    description: "Optional SQL WHERE clause (e.g., 'category = ''work''' or 'id > 10')."
+

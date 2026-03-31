@@ -1,0 +1,5 @@
+# --- Source Autogenerata per governance ---
+kind: sources
+name: governance
+type: sqlite
+database: "dbs/governance.db"
